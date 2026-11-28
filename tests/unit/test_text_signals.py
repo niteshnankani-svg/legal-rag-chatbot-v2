@@ -1,5 +1,7 @@
-from legal_rag.ingestion.text_signals import garbled_count, long_token_ratio
-from legal_rag.ingestion.text_signals import count_section_starts, garbled_count, long_token_ratio
+from legal_rag.ingestion.scan_models import Marker
+from legal_rag.ingestion.text_signals import (
+    count_section_starts, garbled_count, long_token_ratio, page_markers,
+)
 
 
 def test_long_token_ratio_finds_glued_words():
@@ -59,3 +61,37 @@ def test_year_is_not_a_section():
 
 def test_known_limitation_side_title_first():
     assert count_section_starts("Voluntarily 122. (1) Whoever") == 0
+
+
+def test_markers_toc():
+    assert Marker.TOC_START in page_markers(
+        "THE ACT\nARRANGEMENT OF SECTIONS\nCHAPTER I")
+
+
+def test_markers_enactment():
+    assert Marker.ENACTMENT in page_markers(
+        "BE it enacted by Parliament in the Seventy-fourth Year")
+
+
+def test_markers_schedule_heading():
+    assert Marker.SCHEDULE_START in page_markers(
+        "THE SCHEDULE\n[See section 33 (1)]")
+
+
+def test_markers_first_schedule_heading():
+    assert Marker.SCHEDULE_START in page_markers(
+        "THE FIRST SCHEDULE\nCLASSIFICATION OF OFFENCES")
+
+
+def test_markers_schedule_reference_is_ignored():
+    assert Marker.SCHEDULE_START not in page_markers(
+        "as specified in the First Schedule")
+
+
+def test_markers_objects():
+    assert Marker.OBJECTS in page_markers(
+        "STATEMENT OF OBJECTS AND REASONS\nDigital transactions")
+
+
+def test_markers_plain_body_page_has_none():
+    assert page_markers("122. (1) Whoever voluntarily causes hurt") == []

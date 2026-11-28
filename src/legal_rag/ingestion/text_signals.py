@@ -5,6 +5,7 @@ Why: triage needs cheap, deterministic signals, no LLM.
 Fails: never raises on odd text; empty input returns zero values.
 """
 import re
+from legal_rag.ingestion.scan_models import Marker
 
 
 def long_token_ratio(words: list[str], max_len: int = 25) -> float:
@@ -29,3 +30,21 @@ def count_section_starts(text: str) -> int:
     side title comes first ('Voluntarily 122. ...')."""
     pattern = r"^\s*\d{1,3}[A-Z]?\.\s"
     return len(re.findall(pattern, text, flags=re.MULTILINE))
+
+
+def page_markers(text: str) -> list[Marker]:
+    """Return the markers present on this page.
+    SCHEDULE_START matches only an uppercase line start like 'THE SCHEDULE'
+    or 'THE FIRST SCHEDULE', so 'the First Schedule' in body text does not."""
+    markers: list[Marker] = []
+    if "LIST OF ABBREVIATIONS" in text:
+        markers.append(Marker.ABBREVIATIONS)
+    if "ARRANGEMENT OF SECTIONS" in text:
+        markers.append(Marker.TOC_START)
+    if "be it enacted" in text.lower():
+        markers.append(Marker.ENACTMENT)
+    if re.search(r"^\s*THE\s+(?:[A-Z]+\s+)?SCHEDULE\b", text, flags=re.MULTILINE):
+        markers.append(Marker.SCHEDULE_START)
+    if "STATEMENT OF OBJECTS AND REASONS" in text:
+        markers.append(Marker.OBJECTS)
+    return markers

@@ -6,7 +6,7 @@ class Marker(str, Enum):
     ABBREVIATIONS = "abbreviations"
     TOC_START = "toc_start"
     ENACTMENT = "enactment"
-    SCHDEULE_START = "schedule_start"
+    SCHEDULE_START = "schedule_start"
     OBJECTS = "objects"
 
 
