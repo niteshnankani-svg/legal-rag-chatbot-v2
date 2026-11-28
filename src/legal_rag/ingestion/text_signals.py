@@ -1,0 +1,14 @@
+"""Text-only signals for the page scan. No PDF needed, so fully unit-testable.
+
+What: turn a page's extracted text into numbers and markers.
+Why: triage needs cheap, deterministic signals, no LLM.
+Fails: never raises on odd text; empty input returns zero values.
+"""
+
+
+def long_token_ratio(words: list[str], max_len: int = 25) -> float:
+    """Return the ratio of long tokens to total tokens."""
+    if not words:
+        return 0.0
+    long_count = sum(1 for w in words if len(w) > max_len)
+    return long_count / len(words)
