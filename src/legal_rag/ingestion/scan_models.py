@@ -1,4 +1,5 @@
 from enum import Enum
+
 from pydantic import BaseModel, Field
 
 
@@ -20,7 +21,7 @@ class PageRole(str, Enum):
 
 class PageScan(BaseModel):
     act: str
-    page_num:  int = Field(ge=1)
+    page_num: int = Field(ge=1)
     char_count: int = Field(ge=0)
     word_count: int = Field(ge=0)
     long_token_ratio: float = Field(ge=0.0, le=1.0)

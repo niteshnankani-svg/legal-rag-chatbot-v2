@@ -4,7 +4,9 @@ What: turn a page's extracted text into numbers and markers.
 Why: triage needs cheap, deterministic signals, no LLM.
 Fails: never raises on odd text; empty input returns zero values.
 """
+
 import re
+
 from legal_rag.ingestion.scan_models import Marker
 
 
