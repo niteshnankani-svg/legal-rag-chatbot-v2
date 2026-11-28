@@ -4,6 +4,7 @@ What: turn a page's extracted text into numbers and markers.
 Why: triage needs cheap, deterministic signals, no LLM.
 Fails: never raises on odd text; empty input returns zero values.
 """
+import re
 
 
 def long_token_ratio(words: list[str], max_len: int = 25) -> float:
@@ -12,3 +13,11 @@ def long_token_ratio(words: list[str], max_len: int = 25) -> float:
         return 0.0
     long_count = sum(1 for w in words if len(w) > max_len)
     return long_count / len(words)
+
+
+def garbled_count(text: str) -> int:
+    """Count broken glyphs: each '(cid:<number>)' and each '\ufffd' counts 1."""
+    cid_count = len(re.findall(r"\(cid:\d+\)", text))
+    replacement_count = text.count("\ufffd")
+    return cid_count + replacement_count
+    """Count broken glyphs: each '(cid:<number>)' and each '\ufffd' counts 1."""
