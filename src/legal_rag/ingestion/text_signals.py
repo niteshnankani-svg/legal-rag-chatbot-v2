@@ -21,3 +21,11 @@ def garbled_count(text: str) -> int:
     replacement_count = text.count("\ufffd")
     return cid_count + replacement_count
     """Count broken glyphs: each '(cid:<number>)' and each '\ufffd' counts 1."""
+
+
+def count_section_starts(text: str) -> int:
+    """Count lines that START with a section number like '122.' or '43A.'
+    followed by a space. Known limitation: misses Gazette lines where a
+    side title comes first ('Voluntarily 122. ...')."""
+    pattern = r"^\s*\d{1,3}[A-Z]?\.\s"
+    return len(re.findall(pattern, text, flags=re.MULTILINE))
