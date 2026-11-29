@@ -5,6 +5,22 @@ Newest decisions at the bottom.
 
 ---
 
+## Problems found in the source PDFs (summary)
+
+| Problem | What it looks like | Cause | Fix | Decision |
+|---|---|---|---|---|
+| Missing spaces | `apoliceofficer` | Letters squeezed on justified Gazette lines | pdfplumber `x_tolerance=1` | D11 |
+| False "glued" alarm | `the……day……`, `_____` | Metric counted dots and underscores | Count only runs of letters | D16 |
+| Side titles mixed into law | `…human life or the Act` / `endangering` | Title column read together with the law column | Crop by x-position (Gazette Acts only) | D17, D19 |
+| Act citations in margin | `37 of 1967.` | Margin note printed on the same line | Match `N of YYYY`; keep as metadata | D17 |
+| Different print layout | DPDP text outside 110–480 | DPDP is single-column India Code, not Gazette | No crop for DPDP | D19 |
+| Full-width tables | BNSS offences table | Schedule spans the whole page | Table route, not the crop | D19 |
+| Blank forms | `To……(name)` | BNSS Second Schedule templates | Skip in v2 | D13 |
+| Signature stamp | Scrambled letters, BNS p.102 | Overlapping signature text | Drop by position (to confirm) | D18 |
+| Page header | `Sec. 1] THE GAZETTE…` | Printed at the top of every page | Cut the top band (to measure) | — |
+
+---
+
 ## D1: uv with a lockfile for dependencies
 - **Chose:** uv; `pyproject.toml` + `uv.lock`; run everything via `uv run`.
 - **Why:** identical library versions on laptop, CI and Docker.
