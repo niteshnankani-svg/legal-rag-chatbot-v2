@@ -13,12 +13,17 @@ from legal_rag.ingestion.text_signals import (
 )
 
 logger = logging.getLogger(__name__)
+LAW_LEFT_X = 110   # law text starts at or right of this x (measured on BNS)
+LAW_RIGHT_X = 480  # anything starting at or beyond this x is margin
 
 
-def scan_page(page: Page, act: str, page_num: int, x_tolreance: float = 3) -> PageScan:
+def scan_page(page: Page, act: str, page_num: int, x_tolerance: float = 3) -> PageScan:
     """Return a PageScan for this page."""
-    text = page.extract_text(x_tolerance=x_tolreance) or ""
+    text = page.extract_text(x_tolerance=x_tolerance) or ""
     words = text.split()
+    positioned = page.extract_words(x_tolerance=x_tolerance)
+    left = sum(1 for w in positioned if w["x0"] < LAW_LEFT_X)
+    right = sum(1 for w in positioned if w["x0"] >= LAW_RIGHT_X)
     markers = page_markers(text)
     return PageScan(
         act=act,
@@ -28,6 +33,9 @@ def scan_page(page: Page, act: str, page_num: int, x_tolreance: float = 3) -> Pa
         long_token_ratio=long_token_ratio(words),
         garbled_count=garbled_count(text),
         section_starts=count_section_starts(text),
+        left_margin_words=left,
+        right_margin_words=right,
+        rotated_chars=sum(1 for c in page.chars if not c.get("upright", True)),
         markers=markers,
     )
 

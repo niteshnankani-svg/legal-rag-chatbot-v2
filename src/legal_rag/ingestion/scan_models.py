@@ -27,5 +27,8 @@ class PageScan(BaseModel):
     long_token_ratio: float = Field(ge=0.0, le=1.0)
     garbled_count: int = Field(ge=0)
     section_starts: int = Field(ge=0)
+    left_margin_words: int = Field(ge=0)
+    right_margin_words: int = Field(ge=0)
+    rotated_chars: int = Field(ge=0)
     markers: list[Marker]
     role: PageRole | None = None

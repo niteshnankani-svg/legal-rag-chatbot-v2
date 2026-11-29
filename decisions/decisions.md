@@ -97,8 +97,19 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 
 ## D18: Drop the digital-signature stamp
 - **Found:** BNS page 102 carries scrambled, overlapping signature text.
-- **Note:** `garbled_count` doesn't catch it (real letters, wrong order).
+- **Note:** not detectable by `garbled_count` (real letters) or by rotation
+  (`rotated_chars` = 0 on every page; tested). Next candidate: position
+  (bottom band of the last page).
   Candidate signal: count rotated (non-upright) characters per page.
+
+## D19: Layout routes are decided per Act and per page role
+- **BNS / BNSS / BSA body pages:** three-column crop (law band x ≈ 110–480).
+- **DPDP body pages:** single column (India Code print), no crop. Its text
+  runs outside 110–480 on both sides.
+- **Schedule pages (all Acts):** full-width tables, so table handler, not the crop.
+- **Evidence:** margin-word counts by Act × role × even/odd page
+  (`scripts/margin_report.py`). BNSS odd-page left-margin words turned out
+  to be the page header ("Sec. 1]" + rule line, top ≈ 46–50) plus 19 Act citations.
 
 ## Not yet decided (discussed only)
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
