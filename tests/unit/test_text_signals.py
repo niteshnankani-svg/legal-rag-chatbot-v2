@@ -80,7 +80,8 @@ def test_markers_enactment():
 
 
 def test_markers_schedule_heading():
-    assert Marker.SCHEDULE_START in page_markers("THE SCHEDULE\n[See section 33 (1)]")
+    assert Marker.SCHEDULE_START in page_markers(
+        "THE SCHEDULE\n[See section 33 (1)]")
 
 
 def test_markers_first_schedule_heading():
