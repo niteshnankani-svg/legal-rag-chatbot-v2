@@ -85,6 +85,21 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 - **Evidence:** after the fix, 0 glued pages across all 423 pages at x_tolerance=1.
 - **Lesson:** check what a metric is actually counting before trusting its number.
 
+## D17: Gazette pages are read as three columns, not one
+- **Layout (BNS, measured):** law text in x ≈ 110–480 on every page; side titles
+  in the outer margin (left on even pages, right on odd); Act citations
+  ("37 of 1967.") in a margin.
+- **Rule:** margin text matching `<number> of <year>` = citation (kept as
+  cross-reference metadata); other margin text = section title.
+- **Evidence:** even pages of BNS: 14 right-margin lines, all citations;
+  only exception = the signature stamp on page 102.
+- **Rejected:** reading straight across the page (v1), which wove titles into the law.
+
+## D18: Drop the digital-signature stamp
+- **Found:** BNS page 102 carries scrambled, overlapping signature text.
+- **Note:** `garbled_count` doesn't catch it (real letters, wrong order).
+  Candidate signal: count rotated (non-upright) characters per page.
+
 ## Not yet decided (discussed only)
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
 - **Tables (BNSS First Schedule):** one chunk per row + stored as structured rows.
