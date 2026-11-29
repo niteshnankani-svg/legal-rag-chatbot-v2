@@ -1,0 +1,89 @@
+# Decisions — Legal RAG v2
+
+Each decision: what we chose, why, what we rejected, and the evidence.
+Newest decisions at the bottom.
+
+---
+
+## D1: uv with a lockfile for dependencies
+- **Chose:** uv; `pyproject.toml` + `uv.lock`; run everything via `uv run`.
+- **Why:** identical library versions on laptop, CI and Docker.
+- **Rejected:** pip + requirements.txt (v1), which didn't lock sub-dependencies.
+
+## D2: Code quality tools on every change
+- **Chose:** pytest (logic), ruff (style/bugs), mypy (types); src/ layout.
+- **Why:** catch mistakes before they reach data or users.
+- **Rule:** run `ruff check`, `mypy src` and `pytest` before every commit.
+
+## D3: Pydantic models at data boundaries
+- **Chose:** every structured record (e.g. `PageScan`) is a Pydantic model with rules.
+- **Why:** bad data fails loudly where it's created.
+- **Evidence:** caught a misspelled field (`long_token_ration`) and `page_num=0` during development.
+
+## D4: Write the code myself in VS Code with Copilot inline suggestions
+- **Chose:** inline completions only, one function at a time.
+- **Rejected:** agent / multi-file generation modes.
+- **Why:** every line must be explainable in an interview.
+- **Evidence:** tests caught two plausible-but-wrong suggestions (counting "section N" references as section starts; generic marker patterns that didn't match the Acts).
+
+## D5: Ingestion pipeline in 10 steps
+Scan → batch → triage → parse → clean → stitch → heading tree → chunk by type → enrich/dedupe/label → embed/store/check.
+- **Why:** the source PDFs are dirty; each step has one job and one check.
+
+## D6: Measure every page before parsing (scan report)
+- **Chose:** a per-page scan with deterministic signals (`long_token_ratio`, `garbled_count`, `section_starts`, markers, role).
+- **Why:** route pages by measured problems, not guesses.
+- **Rejected:** parse everything blindly (v1), whose problems only surfaced as bad answers.
+
+## D7: Never let an LLM edit the law text
+- **Chose:** deterministic fixes based on the PDF's own character positions; an LLM only as a last resort for flagged pages.
+- **Why:** legal text must stay word for word; an LLM can reword it or invent numbers.
+
+## D8: pdfplumber for scanning
+- **Why:** gives every character with its position, plus lines and boxes, in one library.
+- **Rejected for now:** PyMuPDF (faster, but speed doesn't matter at 423 pages).
+
+## D9: Text signals kept separate from PDF code
+- **Chose:** `text_signals.py` (text only) and `scan.py` (PDF reading).
+- **Why:** text functions are unit-tested with typed strings; no PDF needed.
+
+## D10: Page roles from an ordered state machine
+- **Chose:** each page reports markers; roles are assigned by walking pages in order.
+- **Why:** a page can't know its role alone.
+- **Evidence:** DPDP page 4 is table of contents but contains "THE SCHEDULE." A per-page rule would mislabel it; the state machine labels it `toc` (covered by an integration test).
+
+## D11: pdfplumber `x_tolerance=1`
+- **Chose:** 1 instead of the default 3.
+- **Why:** Gazette text is justified, so word gaps fall below the default threshold and words glue together.
+- **Evidence (scan of all 423 pages):**
+
+  | Act | Glued pages at 3 | Glued pages at 1 |
+  |---|---|---|
+  | BNS | 102 / 102 | 0 |
+  | BSA | 47 / 47 | 1 |
+  | DPDP | 0 / 25 | 0 |
+
+- **Rejected:** OCR or LLM re-spacing (unnecessary, and riskier).
+
+## D12: No OCR / expensive parser needed for these Acts (so far)
+- **Evidence:** `garbled_count` = 0 on all 423 pages.
+- **Still to check:** that every page has a text layer (`char_count` > 0).
+
+## D13: Skip BNSS Second Schedule (Forms) in v2
+- **What:** BNSS pages 190–249 (60 pages, ~a quarter of BNSS) are blank form templates, not provisions.
+- **Why:** they would pollute retrieval with "To......(name)" text; v1 indexed them.
+- **Revisit when:** usage data shows users asking about forms. Adding them later is a new route + chunk type, not a rebuild (ingestion is re-runnable).
+
+## D14: Source PDFs are not stored in git
+- **Chose:** `data/raw/` in `.gitignore`; later moves to cloud storage (S3).
+- **Consequence:** integration tests that need PDFs are skipped when the files are absent.
+
+## D15: Logging instead of print
+- **Why:** log lines carry time and level, and can be sent to files or monitoring later.
+
+---
+
+## Not yet decided (discussed only)
+- **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
+- **Tables (BNSS First Schedule):** one chunk per row + stored as structured rows.
+- **Side titles in Gazette pages:** detect the side column by character x-positions and crop it.
