@@ -61,7 +61,9 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 
 ## D12: No OCR / expensive parser needed for these Acts (so far)
 - **Evidence:** `garbled_count` = 0 on all 423 pages.
-- **Still to check:** that every page has a text layer (`char_count` > 0).
+- **Evidence:** every page has a text layer: minimum characters per page are
+  BNS 1452, BNSS 1014, BSA 1427, DPDP 100 (the cover page).
+- **Conclusion:** all 423 pages go through the cheap parser; no OCR route needed.
 
 ## D13: Skip BNSS Second Schedule (Forms) in v2
 - **What:** BNSS pages 190–249 (60 pages, ~a quarter of BNSS) are blank form templates, not provisions.
