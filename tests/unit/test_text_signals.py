@@ -137,3 +137,19 @@ def test_roles_toc_mentioning_schedule_stays_toc():
     # the page-4 trap you saw in demo.py
     pages = [[Marker.TOC_START], [Marker.SCHEDULE_START], [Marker.ENACTMENT]]
     assert assign_roles(pages) == [PageRole.TOC, PageRole.TOC, PageRole.BODY]
+
+
+def test_long_token_ratio_ignores_form_blanks():
+    # real token from BNSS page 191 (a blank form): dots, not glued letters
+    blank = "the..............................................day......................"
+    assert long_token_ratio([blank]) == 0.0
+
+
+def test_long_token_ratio_ignores_underscore_lines():
+    assert long_token_ratio(["_" * 300]) == 0.0
+
+
+def test_long_token_ratio_catches_glued_words_with_punctuation():
+    # real token from BNS page 40 at x_tolerance=3
+    glued = "(a)A,apoliceofficer,torturesZinordertoinduceZtoconfessthathecommitteda"
+    assert long_token_ratio([glued]) == 1.0

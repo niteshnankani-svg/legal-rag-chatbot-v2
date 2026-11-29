@@ -11,11 +11,20 @@ import re
 from legal_rag.ingestion.scan_models import Marker, PageRole
 
 
+def _longest_letter_run(word: str) -> int:
+    """Length of the longest run of letters in a word ('the....day' -> 3)."""
+    runs = re.findall(r"[A-Za-z]+", word)
+    return max((len(run) for run in runs), default=0)
+
+
 def long_token_ratio(words: list[str], max_len: int = 25) -> float:
-    """Return the ratio of long tokens to total tokens."""
+    """Share of words containing more than max_len letters in a row
+    (a sign of missing spaces). Dots, underscores and punctuation break
+    a run, so form blanks and decoration lines don't count.
+    Empty list returns 0.0."""
     if not words:
         return 0.0
-    long_count = sum(1 for w in words if len(w) > max_len)
+    long_count = sum(1 for w in words if _longest_letter_run(w) > max_len)
     return long_count / len(words)
 
 
