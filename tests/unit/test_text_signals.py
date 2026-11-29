@@ -1,5 +1,6 @@
-from legal_rag.ingestion.scan_models import Marker
+from legal_rag.ingestion.scan_models import Marker, PageRole
 from legal_rag.ingestion.text_signals import (
+    assign_roles,
     count_section_starts,
     garbled_count,
     long_token_ratio,
@@ -102,3 +103,36 @@ def test_markers_objects():
 
 def test_markers_plain_body_page_has_none():
     assert page_markers("122. (1) Whoever voluntarily causes hurt") == []
+
+
+def test_roles_full_act():
+    M = Marker
+    R = PageRole
+    pages = [
+        [],
+        [M.ABBREVIATIONS],
+        [M.TOC_START],
+        [],
+        [M.ENACTMENT],
+        [],
+        [M.SCHEDULE_START],
+        [],
+        [M.OBJECTS],
+    ]
+    assert assign_roles(pages) == [
+        R.FRONT_MATTER,
+        R.FRONT_MATTER,
+        R.TOC,
+        R.TOC,
+        R.BODY,
+        R.BODY,
+        R.SCHEDULE,
+        R.SCHEDULE,
+        R.BACK_MATTER,
+    ]
+
+
+def test_roles_toc_mentioning_schedule_stays_toc():
+    # the page-4 trap you saw in demo.py
+    pages = [[Marker.TOC_START], [Marker.SCHEDULE_START], [Marker.ENACTMENT]]
+    assert assign_roles(pages) == [PageRole.TOC, PageRole.TOC, PageRole.BODY]

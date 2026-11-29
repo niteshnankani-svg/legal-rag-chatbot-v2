@@ -7,7 +7,7 @@ Fails: never raises on odd text; empty input returns zero values.
 
 import re
 
-from legal_rag.ingestion.scan_models import Marker
+from legal_rag.ingestion.scan_models import Marker, PageRole
 
 
 def long_token_ratio(words: list[str], max_len: int = 25) -> float:
@@ -50,3 +50,25 @@ def page_markers(text: str) -> list[Marker]:
     if "STATEMENT OF OBJECTS AND REASONS" in text:
         markers.append(Marker.OBJECTS)
     return markers
+
+
+def assign_roles(markers_per_page: list[list[Marker]]) -> list[PageRole]:
+    """Give every page a role by walking the pages in order.
+    The role only changes when a marker appears at the right moment;
+    otherwise each page keeps the role of the page before it."""
+    role = PageRole.FRONT_MATTER
+    roles: list[PageRole] = []
+    for markers in markers_per_page:
+        if Marker.OBJECTS in markers:
+            role = PageRole.BACK_MATTER
+        elif Marker.TOC_START in markers and role == PageRole.FRONT_MATTER:
+            role = PageRole.TOC
+        elif Marker.ENACTMENT in markers and role in (
+            PageRole.FRONT_MATTER,
+            PageRole.TOC,
+        ):
+            role = PageRole.BODY
+        elif Marker.SCHEDULE_START in markers and role == PageRole.BODY:
+            role = PageRole.SCHEDULE
+        roles.append(role)
+    return roles
