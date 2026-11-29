@@ -52,18 +52,12 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 - **Why:** a page can't know its role alone.
 - **Evidence:** DPDP page 4 is table of contents but contains "THE SCHEDULE." A per-page rule would mislabel it; the state machine labels it `toc` (covered by an integration test).
 
-## D11: pdfplumber `x_tolerance=1`
-- **Chose:** 1 instead of the default 3.
-- **Why:** Gazette text is justified, so word gaps fall below the default threshold and words glue together.
-- **Evidence (scan of all 423 pages):**
-
   | Act | Glued pages at 3 | Glued pages at 1 |
   |---|---|---|
   | BNS | 102 / 102 | 0 |
-  | BSA | 47 / 47 | 1 |
+  | BSA | 47 / 47 | 0 |
+  | BNSS | 0 / 249 | 0 |
   | DPDP | 0 / 25 | 0 |
-
-- **Rejected:** OCR or LLM re-spacing (unnecessary, and riskier).
 
 ## D12: No OCR / expensive parser needed for these Acts (so far)
 - **Evidence:** `garbled_count` = 0 on all 423 pages.
@@ -82,6 +76,12 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 - **Why:** log lines carry time and level, and can be sent to files or monitoring later.
 
 ---
+## D16: "Glued word" = more than 25 letters in a row
+- **Chose:** `long_token_ratio` counts words containing a run of 26+ letters.
+- **Why:** the first version counted any long token, so BNSS form blanks
+  ("the.......day") and underscore rule lines showed up as 60 false "glued" pages.
+- **Evidence:** after the fix, 0 glued pages across all 423 pages at x_tolerance=1.
+- **Lesson:** check what a metric is actually counting before trusting its number.
 
 ## Not yet decided (discussed only)
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
