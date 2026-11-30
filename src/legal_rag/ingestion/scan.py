@@ -6,12 +6,13 @@ from pdfplumber.page import Page
 from legal_rag.ingestion.scan_models import PageScan
 from legal_rag.ingestion.text_signals import (
     assign_roles,
+    assign_schedules,
     count_section_starts,
     garbled_count,
     long_token_ratio,
     page_markers,
+    schedule_heading,
 )
-
 logger = logging.getLogger(__name__)
 LAW_LEFT_X = 110   # law text starts at or right of this x (measured on BNS)
 LAW_RIGHT_X = 480  # anything starting at or beyond this x is margin
@@ -25,6 +26,7 @@ def scan_page(page: Page, act: str, page_num: int, x_tolerance: float = 3) -> Pa
     left = sum(1 for w in positioned if w["x0"] < LAW_LEFT_X)
     right = sum(1 for w in positioned if w["x0"] >= LAW_RIGHT_X)
     markers = page_markers(text)
+    heading = schedule_heading(text)
     return PageScan(
         act=act,
         page_num=page_num,
@@ -37,6 +39,8 @@ def scan_page(page: Page, act: str, page_num: int, x_tolerance: float = 3) -> Pa
         right_margin_words=right,
         rotated_chars=sum(1 for c in page.chars if not c.get("upright", True)),
         markers=markers,
+        schedule_heading=heading,          # ← this line must be here, inside the brackets
+
     )
 
 
@@ -50,6 +54,10 @@ def scan_pdf(path: Path, act: str, x_tolerance: float = 3) -> list[PageScan]:
     roles = assign_roles([row.markers for row in rows])
     for row, role in zip(rows, roles):
         row.role = role
+        schedules = assign_schedules(
+            [row.schedule_heading for row in rows], roles)
+    for row, schedule in zip(rows, schedules):
+        row.schedule = schedule
     return rows
 
 

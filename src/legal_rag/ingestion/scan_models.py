@@ -32,3 +32,5 @@ class PageScan(BaseModel):
     rotated_chars: int = Field(ge=0)
     markers: list[Marker]
     role: PageRole | None = None
+    schedule_heading: str | None = None
+    schedule: str | None = None
