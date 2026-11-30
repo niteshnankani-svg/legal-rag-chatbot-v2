@@ -127,6 +127,16 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
   (`scripts/margin_report.py`). BNSS odd-page left-margin words turned out
   to be the page header ("Sec. 1]" + rule line, top ≈ 46–50) plus 19 Act citations.
 
+  ## D20: Remove the page header using each page's own rule line
+- **Chose:** drop everything at or above the page's rule line (`_____` under the header).
+- **Rejected:** one fixed y-cut. Measured header ends differ by Act
+  (rule line lowest at BNS 68.0, BSA 68.0, BNSS 49.6), so a cut set from BNSS
+  (y ≈ 56) would leave the BNS/BSA header in place.
+- **Evidence:** on every body page of BNS, BNSS and BSA, all law text starts
+  below the rule line (gap 14–18 points).
+- **Exceptions:** page 1 has a masthead instead (cut at "…published for general
+  information:—" and save the metadata); BNS page 102 has no rule line, so review.
+
 ## Not yet decided (discussed only)
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
 - **Tables (BNSS First Schedule):** one chunk per row + stored as structured rows.
