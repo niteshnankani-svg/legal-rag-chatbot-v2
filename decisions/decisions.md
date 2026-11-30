@@ -156,9 +156,21 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
   | BSA | THE | SKIP (form, consistent with D13) |
   | DPDP | THE | TABLE |
 
+
+  ## D23: Pydantic models reject unknown fields
+- **Chose:** `model_config = ConfigDict(extra="forbid")` on every model.
+- **Why:** Pydantic's default silently drops unknown fields. A typo
+  (`chedule_heading`) discarded every page's schedule heading with no error;
+  only the BNSS integration test caught it.
+- **Lesson:** unit tests prove each function; integration tests prove
+  the connections between them.
+
 - **Why a table:** readable, reviewable, and a new Act is one more row.
 - **Why headings, not page numbers:** headings survive a new edition with
   different page numbers.
+
+
+
 
 ## Not yet decided (discussed only)
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
