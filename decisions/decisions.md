@@ -137,6 +137,29 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 - **Exceptions:** page 1 has a masthead instead (cut at "…published for general
   information:—" and save the metadata); BNS page 102 has no rule line, so review.
 
+  ## D21: One Act = one batch, processed sequentially
+- **Why:** a full scan of all 423 pages takes ~20 s, so parallelism adds
+  complexity for no real gain. Per-Act batches mean one failing Act can be
+  re-run alone without touching the others.
+- **Revisit when:** the corpus grows (e.g. judgments), and run time matters.
+
+## D22: Schedules are routed by an explicit table, found by their heading
+- **Found:** BNSS "THE FIRST SCHEDULE" starts p.158 (offences table, 32 pages);
+  "THE SECOND SCHEDULE" starts p.190 (forms, 60 pages); BSA "THE SCHEDULE"
+  starts p.46 (Section 63 certificate, a form); DPDP "THE SCHEDULE" p.24 (penalties).
+- **Routing table:**
+
+  | Act | Schedule | Route |
+  |---|---|---|
+  | BNSS | FIRST | TABLE |
+  | BNSS | SECOND | SKIP (forms) |
+  | BSA | THE | SKIP (form, consistent with D13) |
+  | DPDP | THE | TABLE |
+
+- **Why a table:** readable, reviewable, and a new Act is one more row.
+- **Why headings, not page numbers:** headings survive a new edition with
+  different page numbers.
+
 ## Not yet decided (discussed only)
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
 - **Tables (BNSS First Schedule):** one chunk per row + stored as structured rows.
