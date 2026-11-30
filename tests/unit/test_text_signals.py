@@ -5,6 +5,7 @@ from legal_rag.ingestion.text_signals import (
     garbled_count,
     long_token_ratio,
     page_markers,
+    schedule_heading
 )
 
 
@@ -153,3 +154,24 @@ def test_long_token_ratio_catches_glued_words_with_punctuation():
     # real token from BNS page 40 at x_tolerance=3
     glued = "(a)A,apoliceofficer,torturesZinordertoinduceZtoconfessthathecommitteda"
     assert long_token_ratio([glued]) == 1.0
+
+
+def test_schedule_heading_first():
+    assert schedule_heading(
+        "THE FIRST SCHEDULE\nCLASSIFICATION OF OFFENCES") == "FIRST"
+
+
+def test_schedule_heading_second():
+    assert schedule_heading("THE SECOND SCHEDULE\nFORMS") == "SECOND"
+
+
+def test_schedule_heading_plain():
+    assert schedule_heading("THE SCHEDULE\n[See section 33 (1)]") == "THE"
+
+
+def test_schedule_heading_reference_in_body_is_none():
+    assert schedule_heading("as specified in the First Schedule") is None
+
+
+def test_schedule_heading_body_page_is_none():
+    assert schedule_heading("122. (1) Whoever voluntarily causes hurt") is None

@@ -9,6 +9,8 @@ import re
 
 
 from legal_rag.ingestion.scan_models import Marker, PageRole
+SCHEDULE_HEADING = re.compile(
+    r"^\s*THE\s+(?:([A-Z]+)\s+)?SCHEDULE\b", flags=re.MULTILINE)
 
 
 def _longest_letter_run(word: str) -> int:
@@ -82,3 +84,15 @@ def assign_roles(markers_per_page: list[list[Marker]]) -> list[PageRole]:
             role = PageRole.SCHEDULE
         roles.append(role)
     return roles
+
+    SCHEDULE_HEADING = re.compile(
+        r"^\s*THE\s+(?:([A-Z]+)\s+)?SCHEDULE\b", flags=re.MULTILINE)
+
+
+def schedule_heading(text: str) -> str | None:
+    """Which schedule heading is on this page: 'FIRST', 'SECOND', ...,
+    'THE' for a plain 'THE SCHEDULE', or None if there is none."""
+    match = SCHEDULE_HEADING.search(text)
+    if match is None:
+        return None
+    return match.group(1) or "THE"
