@@ -96,3 +96,19 @@ def schedule_heading(text: str) -> str | None:
     if match is None:
         return None
     return match.group(1) or "THE"
+
+
+def assign_schedules(headings: list[str | None], roles: list[PageRole]) -> list[str | None]:
+    """Give each schedule page the schedule it belongs to (FIRST, SECOND, THE).
+    Pages that aren't schedule pages get None, so a contents line like
+    'THE SCHEDULE.' never starts a schedule."""
+    current: str | None = None
+    result: list[str | None] = []
+    for heading, role in zip(headings, roles):
+        if role != PageRole.SCHEDULE:
+            result.append(None)
+            continue
+        if heading is not None:
+            current = heading
+        result.append(current)
+    return result

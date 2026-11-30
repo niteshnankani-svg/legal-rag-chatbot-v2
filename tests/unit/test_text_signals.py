@@ -1,11 +1,13 @@
 from legal_rag.ingestion.scan_models import Marker, PageRole
 from legal_rag.ingestion.text_signals import (
     assign_roles,
+    assign_schedules,
     count_section_starts,
     garbled_count,
     long_token_ratio,
     page_markers,
-    schedule_heading
+    schedule_heading,
+    assign_schedules
 )
 
 
@@ -175,3 +177,18 @@ def test_schedule_heading_reference_in_body_is_none():
 
 def test_schedule_heading_body_page_is_none():
     assert schedule_heading("122. (1) Whoever voluntarily causes hurt") is None
+
+
+def test_assign_schedules_fills_down():
+    R = PageRole
+    roles = [R.BODY, R.SCHEDULE, R.SCHEDULE, R.SCHEDULE, R.SCHEDULE]
+    headings = [None, "FIRST", None, "SECOND", None]
+    assert assign_schedules(headings, roles) == [
+        None, "FIRST", "FIRST", "SECOND", "SECOND"]
+
+
+def test_assign_schedules_ignores_heading_in_contents():
+    R = PageRole
+    roles = [R.TOC, R.BODY, R.SCHEDULE]
+    headings = ["THE", None, "THE"]
+    assert assign_schedules(headings, roles) == [None, None, "THE"]
