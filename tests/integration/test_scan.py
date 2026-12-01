@@ -1,3 +1,5 @@
+from collections import Counter
+from legal_rag.ingestion.triage import triage
 from pathlib import Path
 
 import pytest
@@ -44,3 +46,11 @@ def test_bnss_schedules():
     assert schedule[189] == "FIRST"     # still the offences table
     assert schedule[190] == "SECOND"    # forms start
     assert schedule[249] == "SECOND"    # last page: still forms
+
+
+@pytest.mark.skipif(not BNSS.exists(), reason="Act PDFs are not stored in git")
+def test_bnss_route_counts():
+    rows = scan_pdf(BNSS, "BNSS")
+    counts = Counter(triage(row).value for row in rows)
+    assert counts == {"first_page": 1,
+                      "gazette_body": 156, "table": 32, "skip": 60}

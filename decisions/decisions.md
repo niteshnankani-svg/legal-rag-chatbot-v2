@@ -165,6 +165,17 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 - **Lesson:** unit tests prove each function; integration tests prove
   the connections between them.
 
+
+## D24: Triage rules (first match wins)
+1. No text or any garbled characters → EXPENSIVE
+2. Front/back matter → SKIP · Table of contents → REFERENCE
+3. Schedule pages → routing table (D22); unknown schedule → REVIEW
+4. Gazette Acts: page 1 → FIRST_PAGE; no rule line → REVIEW; else GAZETTE_BODY
+5. DPDP body → SINGLE_COLUMN
+6. Anything else → REVIEW (nothing is dropped silently)
+- **Result (all 423 pages, matched the prediction exactly):** 355 to parse,
+  65 skipped, 2 reference, 1 review (BNS p.102), 0 OCR.
+
 - **Why a table:** readable, reviewable, and a new Act is one more row.
 - **Why headings, not page numbers:** headings survive a new edition with
   different page numbers.
