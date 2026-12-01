@@ -6,6 +6,15 @@ Why: a word belongs to the region where it starts (x0), the same rule
 Fails: a Gazette page without a rule line raises; triage should have sent it to REVIEW.
 """
 from typing import Any, NamedTuple
+import re
+from typing import Any, NamedTuple
+
+from pdfplumber.page import Page
+
+from legal_rag.ingestion.parse_models import Element, ElementKind
+from legal_rag.ingestion.scan import LAW_LEFT_X, LAW_RIGHT_X, RULE_LINE_MAX_TOP
+
+CITATION = re.compile(r"\d+ of \d{4}\.?")
 
 
 class Line(NamedTuple):
@@ -34,3 +43,42 @@ def group_lines(words: list[dict[str, Any]], tolerance: float = 3.0) -> list[Lin
             )
         )
     return lines
+
+
+def rule_line_bottom(words: list[dict[str, Any]]) -> float | None:
+    """Bottom edge of the header rule line, or None if the page has none."""
+    for w in words:
+        if w["text"].startswith("_____") and w["top"] < RULE_LINE_MAX_TOP:
+            return float(w["bottom"])
+    return None
+
+
+def parse_gazette_page(page: Page, act: str, page_num: int) -> list[Element]:
+    """Split a Gazette body page into law lines, side titles and citations."""
+    words = page.extract_words(x_tolerance=1)
+    rule_bottom = rule_line_bottom(words)
+    if rule_bottom is None:
+        raise ValueError(
+            f"{act} page {page_num}: no rule line, should be routed to REVIEW")
+
+    below = [w for w in words if w["top"] > rule_bottom]
+    regions = {
+        "law": [w for w in below if LAW_LEFT_X <= w["x0"] < LAW_RIGHT_X],
+        "left": [w for w in below if w["x0"] < LAW_LEFT_X],
+        "right": [w for w in below if w["x0"] >= LAW_RIGHT_X],
+    }
+
+    elements: list[Element] = []
+    for region, region_words in regions.items():
+        for line in group_lines(region_words):
+            if region == "law":
+                kind = ElementKind.LAW_LINE
+            elif CITATION.fullmatch(line.text):
+                kind = ElementKind.CITATION
+            else:
+                kind = ElementKind.SIDE_TITLE
+            elements.append(
+                Element(act=act, page_num=page_num, kind=kind,
+                        text=line.text, top=line.top, x0=line.x0)
+            )
+    return sorted(elements, key=lambda e: (e.top, e.x0))

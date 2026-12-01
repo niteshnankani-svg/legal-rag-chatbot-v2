@@ -6,7 +6,12 @@ import pytest
 
 from legal_rag.ingestion.scan import scan_pdf
 from legal_rag.ingestion.scan_models import PageRole
+import pdfplumber
 
+from legal_rag.ingestion.parse import parse_gazette_page
+from legal_rag.ingestion.parse_models import ElementKind
+
+BNS = Path("data/raw/bns_2023.pdf")
 DPDP = Path("data/raw/dpdp_2023.pdf")
 BNSS = Path("data/raw/bnss_2023.pdf")
 
@@ -54,3 +59,24 @@ def test_bnss_route_counts():
     counts = Counter(triage(row).value for row in rows)
     assert counts == {"first_page": 1,
                       "gazette_body": 156, "table": 32, "skip": 60}
+
+
+@pytest.mark.skipif(not BNS.exists(), reason="Act PDFs are not stored in git")
+def test_bns_page_41_side_titles_separated():
+    with pdfplumber.open(BNS) as pdf:
+        elements = parse_gazette_page(pdf.pages[40], "BNS", 41)
+    law = [e.text for e in elements if e.kind == ElementKind.LAW_LINE]
+    titles = [e.text for e in elements if e.kind == ElementKind.SIDE_TITLE]
+    assert "endangering" in titles
+    line_125 = next(t for t in law if t.startswith("125."))
+    assert line_125.endswith("or the")          # "Act" no longer glued on
+    assert not any("GAZETTE" in e.text for e in elements)  # header gone
+
+
+@pytest.mark.skipif(not BNS.exists(), reason="Act PDFs are not stored in git")
+def test_bns_page_38_citation_and_title():
+    with pdfplumber.open(BNS) as pdf:
+        elements = parse_gazette_page(pdf.pages[37], "BNS", 38)
+    kinds = {e.text: e.kind for e in elements}
+    assert kinds["37 of 1967."] == ElementKind.CITATION
+    assert kinds["Hurt."] == ElementKind.SIDE_TITLE
