@@ -207,7 +207,28 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
   known words, evaluated before use.
 
 
+(legal-rag) apple@Unknown_d6:3c:be:9b:d4:c4 legal_rag_chatbot_v2 % uv run pytest -q
+git add -A
+git commit -m "Switch DPDP to official Gazette copy; detect drawn header rule"
+..........................................................F.......                         [100%]
+============================================ FAILURES ============================================
+________________________________ test_dpdp_body_is_single_column _________________________________
 
+    def test_dpdp_body_is_single_column():
+>       assert triage(make_row(act="DPDP", has_rule_line=False)
+                      ) == Route.SINGLE_COLUMN
+E       AssertionError: assert <Route.REVIEW: 'review'> == <Route.SINGLE...ingle_column'>
+E         
+E         - single_column
+E         + review
+
+tests/unit/test_triage.py:32: AssertionError
+==================================== short test summary info =====================================
+FAILED tests/unit/test_triage.py::test_dpdp_body_is_single_column - AssertionError: assert <Route.REVIEW: 'review'> == <Route.SINGLE...ingle_column'>
+1 failed, 65 passed in 32.70s
+[main 0d5e307] Switch DPDP to official Gazette copy; detect drawn header rule
+ 7 files changed, 872 insertions(+), 882 deletions(-)
+(legal-rag) apple@Unknown_d6:3c:be:9b:d4:c4 legal_rag_chatbot_v2 % 
 
 ## Not yet decided (discussed only)
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.

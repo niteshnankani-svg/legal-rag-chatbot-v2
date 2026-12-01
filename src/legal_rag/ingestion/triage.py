@@ -13,7 +13,8 @@ from legal_rag.ingestion.scan import ACTS, scan_pdf, write_report
 logger = logging.getLogger(__name__)
 
 GAZETTE_ACTS = {"BNS", "BNSS", "BSA", "DPDP"}
-SINGLE_COLUMN_ACTS = {"DPDP"}
+# none today; India Code layout kept for future Acts
+SINGLE_COLUMN_ACTS: set[str] = set()
 
 SCHEDULE_ROUTES: dict[tuple[str, str], Route] = {
     ("BNSS", "FIRST"): Route.TABLE,   # offences table

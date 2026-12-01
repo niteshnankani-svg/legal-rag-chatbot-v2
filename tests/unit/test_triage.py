@@ -28,9 +28,13 @@ def test_gazette_page_without_rule_line_goes_to_review():
     assert triage(make_row(has_rule_line=False)) == Route.REVIEW
 
 
-def test_dpdp_body_is_single_column():
-    assert triage(make_row(act="DPDP", has_rule_line=False)
-                  ) == Route.SINGLE_COLUMN
+def test_dpdp_body_is_gazette():
+    assert triage(make_row(act="DPDP", has_rule_line=True)
+                  ) == Route.GAZETTE_BODY
+
+
+def test_dpdp_page_without_rule_line_goes_to_review():
+    assert triage(make_row(act="DPDP", has_rule_line=False)) == Route.REVIEW
 
 
 def test_front_and_back_matter_skipped():
