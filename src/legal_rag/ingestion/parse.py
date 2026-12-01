@@ -53,20 +53,39 @@ def rule_line_bottom(words: list[dict[str, Any]]) -> float | None:
     return None
 
 
+def words_to_elements(words: list[dict[str, Any]], act: str, page_num: int) -> list[Element]:
+    """Split words into law band / left margin / right margin by where each
+    word starts, group each region into lines, and label every line."""
+    regions = {
+        "law": [w for w in words if LAW_LEFT_X <= w["x0"] < LAW_RIGHT_X],
+        "left": [w for w in words if w["x0"] < LAW_LEFT_X],
+        "right": [w for w in words if w["x0"] >= LAW_RIGHT_X],
+    }
+    elements: list[Element] = []
+    for region, region_words in regions.items():
+        for line in group_lines(region_words):
+            if region == "law":
+                kind = ElementKind.LAW_LINE
+            elif CITATION.fullmatch(line.text):
+                kind = ElementKind.CITATION
+            else:
+                kind = ElementKind.SIDE_TITLE
+            elements.append(
+                Element(act=act, page_num=page_num, kind=kind,
+                        text=line.text, top=line.top, x0=line.x0)
+            )
+    return sorted(elements, key=lambda e: (e.top, e.x0))
+
+
 def parse_gazette_page(page: Page, act: str, page_num: int) -> list[Element]:
-    """Split a Gazette body page into law lines, side titles and citations."""
+    """Parse a Gazette body page: drop everything above the rule line, then label the rest."""
     words = page.extract_words(x_tolerance=1)
     rule_bottom = rule_line_bottom(words)
     if rule_bottom is None:
         raise ValueError(
             f"{act} page {page_num}: no rule line, should be routed to REVIEW")
-
     below = [w for w in words if w["top"] > rule_bottom]
-    regions = {
-        "law": [w for w in below if LAW_LEFT_X <= w["x0"] < LAW_RIGHT_X],
-        "left": [w for w in below if w["x0"] < LAW_LEFT_X],
-        "right": [w for w in below if w["x0"] >= LAW_RIGHT_X],
-    }
+    return words_to_elements(below, act, page_num)
 
     elements: list[Element] = []
     for region, region_words in regions.items():
