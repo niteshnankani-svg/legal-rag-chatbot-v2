@@ -15,14 +15,20 @@ ENACTMENT_START = "be it enacted"
 
 
 CITATION = re.compile(r"\d+ of \d{4}\.?")
-ACT_NUMBER = re.compile(r"NO\.\s*(\d+)\s+OF\s+(\d{4})")
+ACT_NUMBER = re.compile(r"N\s*O\s*\.\s*(\d+)\s+OF\s+(\d{4})")
 ACT_DATE = re.compile(r"^\[(.+?)\.?\]$")
+PAGE_NUMBER_MIN_TOP = 770  # DPDP page numbers sit at 781.9; law never goes below 757
+# footnote text is 9.0; small-caps chapter titles 9.7; law 11.0
+FOOTNOTE_MAX_SIZE = 9.5
+# footnotes are at the bottom; keeps tiny superscripts in the law
+FOOTNOTE_MIN_TOP = 650
 
 
 class Line(NamedTuple):
     top: float
     x0: float
     text: str
+    words: tuple[dict[str, Any], ...] = ()
 
 
 def group_lines(words: list[dict[str, Any]], tolerance: float = 3.0) -> list[Line]:
@@ -42,6 +48,7 @@ def group_lines(words: list[dict[str, Any]], tolerance: float = 3.0) -> list[Lin
                 top=min(w["top"] for w in group),
                 x0=group[0]["x0"],
                 text=" ".join(w["text"] for w in group),
+                words=tuple(group)
             )
         )
     return lines
@@ -133,3 +140,46 @@ def parse_first_page(page: Page, act: str) -> tuple[ActInfo, list[Element]]:
     info = read_act_info(act, header)
     law_words = [w for w in words if w["top"] >= enactment.top]
     return info, words_to_elements(law_words, act, 1)
+
+
+def is_enactment(text: str) -> bool:
+    """True for 'BE it enacted', even when small caps split it ('B E it enacted')."""
+    return "beitenacted" in text.replace(" ", "").lower()
+
+
+def parse_single_column_page(
+    page: Page, act: str, page_num: int
+) -> tuple[ActInfo | None, list[Element]]:
+    """Parse a single-column (India Code) page: drop the page number, keep
+    small-type bottom text as footnotes, read the Act header if the page has
+    'BE it enacted', and treat everything else as law."""
+    words = page.extract_words(x_tolerance=1, extra_attrs=["size"])
+
+    # 1. drop the page number
+    words = [w for w in words
+             if not (w["top"] >= PAGE_NUMBER_MIN_TOP and w["text"].isdigit())]
+
+    # 2. Act header, only on the page where the law starts
+    info = None
+    enactment = next(
+        (line for line in group_lines(words)
+         if is_enactment(line.text)), None
+    )
+    if enactment is not None:
+        header = [line.text for line in group_lines(
+            words) if line.top < enactment.top]
+        info = read_act_info(act, header)
+        words = [w for w in words if w["top"] >= enactment.top]
+
+        # 3. footnote = a bottom line where EVERY word is small type.
+    #    Small-caps headings mix big and small letters, so they stay law.
+    elements: list[Element] = []
+    for line in group_lines(words):
+        small = all(w["size"] < FOOTNOTE_MAX_SIZE for w in line.words)
+        kind = (ElementKind.FOOTNOTE if small and line.top >= FOOTNOTE_MIN_TOP
+                else ElementKind.LAW_LINE)
+        elements.append(
+            Element(act=act, page_num=page_num, kind=kind,
+                    text=line.text, top=line.top, x0=line.x0)
+        )
+    return info, sorted(elements, key=lambda e: (e.top, e.x0))

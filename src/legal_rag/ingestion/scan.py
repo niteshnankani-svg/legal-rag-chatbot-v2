@@ -38,9 +38,13 @@ def scan_page(page: Page, act: str, page_num: int, x_tolerance: float = 1) -> Pa
     positioned = page.extract_words(x_tolerance=x_tolerance)
     left = sum(1 for w in positioned if w["x0"] < LAW_LEFT_X)
     right = sum(1 for w in positioned if w["x0"] >= LAW_RIGHT_X)
-    has_rule = any(
+    typed_rule = any(
         w["text"].startswith("_____") and w["top"] < RULE_LINE_MAX_TOP for w in positioned
     )
+    drawn_rule = any(
+        line["top"] < RULE_LINE_MAX_TOP and line["x1"] - line["x0"] > 200 for line in page.lines
+    )
+    has_rule = typed_rule or drawn_rule
     heading = schedule_heading(text)
     return PageScan(
         act=act,
@@ -91,7 +95,7 @@ ACTS = {
     "BNS": "bns_2023.pdf",
     "BNSS": "bnss_2023.pdf",
     "BSA": "bsa_2023.pdf",
-    "DPDP": "dpdp_2023.pdf",
+    "DPDP": "dpdp_2023_gazette.pdf",
 }
 
 

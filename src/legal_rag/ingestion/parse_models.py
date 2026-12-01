@@ -17,6 +17,8 @@ class ElementKind(str, Enum):
     LAW_LINE = "law_line"      # a line of the law itself (law band)
     SIDE_TITLE = "side_title"  # section title from the outer margin
     CITATION = "citation"      # margin note like "37 of 1967."
+    # small-type note at the bottom (e.g. DPDP commencement dates)
+    FOOTNOTE = "footnote"
 
 
 class Element(BaseModel):

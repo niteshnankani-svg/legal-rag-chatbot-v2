@@ -12,6 +12,9 @@ from legal_rag.ingestion.parse import parse_gazette_page
 from legal_rag.ingestion.parse_models import ElementKind
 from legal_rag.ingestion.text_signals import assign_schedules
 from legal_rag.ingestion.parse import parse_first_page, parse_gazette_page
+from legal_rag.ingestion.parse_models import ElementKind, ActInfo
+from legal_rag.ingestion.parse import parse_first_page, parse_gazette_page, parse_single_column_page
+from legal_rag.ingestion.parse import is_enactment
 BNS = Path("data/raw/bns_2023.pdf")
 DPDP = Path("data/raw/dpdp_2023.pdf")
 BNSS = Path("data/raw/bnss_2023.pdf")
@@ -94,6 +97,35 @@ def test_first_page(act):
         info, elements = parse_first_page(pdf.pages[0], act)
     assert info.title.startswith("THE BHARATIYA")
     assert info.act_number.endswith("of 2023")
-    assert elements[0].text.startswith("BE it enacted")
+    # raw 'B E it enacted'; clean step merges small caps
+    assert is_enactment(elements[0].text)
     assert not any(
         "GAZETTE" in e.text or "general information" in e.text for e in elements)
+
+
+DPDP_PDF = Path("data/raw/dpdp_2023.pdf")
+
+
+@pytest.mark.skipif(not DPDP_PDF.exists(), reason="Act PDFs are not stored in git")
+def test_dpdp_page_5_header_and_footnote():
+    with pdfplumber.open(DPDP_PDF) as pdf:
+        info, elements = parse_single_column_page(pdf.pages[4], "DPDP", 5)
+    assert info is not None
+    assert info.act_number == "22 of 2023"
+    assert info.enacted_on == "11th August, 2023"
+    assert is_enactment(elements[0].text)
+    footnotes = " ".join(
+        e.text for e in elements if e.kind == ElementKind.FOOTNOTE)
+    assert "13th November, 2025" in footnotes
+    law = " ".join(e.text for e in elements if e.kind == ElementKind.LAW_LINE)
+    assert "Eighteen Months" not in law
+
+
+@pytest.mark.skipif(not DPDP_PDF.exists(), reason="Act PDFs are not stored in git")
+def test_dpdp_page_12_page_number_dropped_heading_kept():
+    with pdfplumber.open(DPDP_PDF) as pdf:
+        info, elements = parse_single_column_page(pdf.pages[11], "DPDP", 12)
+    assert info is None
+    assert not any(e.text == "12" for e in elements)
+    heading = next(e for e in elements if "IGHTS AND DUTIES" in e.text)
+    assert heading.kind == ElementKind.LAW_LINE      # small caps, but not a footnote
