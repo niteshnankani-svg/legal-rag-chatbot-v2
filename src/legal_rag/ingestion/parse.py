@@ -54,12 +54,14 @@ def group_lines(words: list[dict[str, Any]], tolerance: float = 3.0) -> list[Lin
     return lines
 
 
-def rule_line_bottom(words: list[dict[str, Any]]) -> float | None:
-    """Bottom edge of the header rule line, or None if the page has none."""
-    for w in words:
-        if w["text"].startswith("_____") and w["top"] < RULE_LINE_MAX_TOP:
-            return float(w["bottom"])
-    return None
+def rule_line_bottom(page: Page, words: list[dict[str, Any]]) -> float | None:
+    """Bottom of the header rule: typed underscores or a long drawn line near
+    the top. With a double line, the lower one counts."""
+    bottoms = [float(w["bottom"]) for w in words
+               if w["text"].startswith("_____") and w["top"] < RULE_LINE_MAX_TOP]
+    bottoms += [float(line["bottom"]) for line in page.lines
+                if line["top"] < RULE_LINE_MAX_TOP and line["x1"] - line["x0"] > 200]
+    return max(bottoms) if bottoms else None
 
 
 def words_to_elements(words: list[dict[str, Any]], act: str, page_num: int) -> list[Element]:
@@ -89,7 +91,7 @@ def words_to_elements(words: list[dict[str, Any]], act: str, page_num: int) -> l
 def parse_gazette_page(page: Page, act: str, page_num: int) -> list[Element]:
     """Parse a Gazette body page: drop everything above the rule line, then label the rest."""
     words = page.extract_words(x_tolerance=1)
-    rule_bottom = rule_line_bottom(words)
+    rule_bottom = rule_line_bottom(page, words)
     if rule_bottom is None:
         raise ValueError(
             f"{act} page {page_num}: no rule line, should be routed to REVIEW")

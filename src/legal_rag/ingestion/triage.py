@@ -12,7 +12,7 @@ from legal_rag.ingestion.scan import ACTS, scan_pdf, write_report
 
 logger = logging.getLogger(__name__)
 
-GAZETTE_ACTS = {"BNS", "BNSS", "BSA"}
+GAZETTE_ACTS = {"BNS", "BNSS", "BSA", "DPDP"}
 SINGLE_COLUMN_ACTS = {"DPDP"}
 
 SCHEDULE_ROUTES: dict[tuple[str, str], Route] = {
