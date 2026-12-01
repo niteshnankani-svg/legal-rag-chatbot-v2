@@ -1,4 +1,6 @@
+import pytest
 from legal_rag.ingestion.parse import group_lines
+from legal_rag.ingestion.parse import group_lines, read_act_info
 
 
 def word(text: str, x0: float, top: float) -> dict[str, object]:
@@ -27,3 +29,32 @@ def test_line_starts_at_leftmost_word():
 
 def test_no_words_no_lines():
     assert group_lines([]) == []
+
+
+BNSS_HEADER = [
+    "THE BHARATIYA NAGARIK SURAKSHA SANHITA, 2023",
+    "NO. 46 OF 2023",
+    "[25th December, 2023.]",
+    "An Act to consolidate and amend the law relating to Criminal Procedure.",
+]
+
+
+def test_read_act_info_bnss():
+    info = read_act_info("BNSS", BNSS_HEADER)
+    assert info.title == "THE BHARATIYA NAGARIK SURAKSHA SANHITA, 2023"
+    assert info.act_number == "46 of 2023"
+    assert info.enacted_on == "25th December, 2023"
+    assert info.long_title.startswith("An Act to consolidate")
+
+
+def test_long_title_over_two_lines_is_joined():
+    header = BNSS_HEADER[:3] + ["An Act to consolidate and amend",
+                                "the law relating to Criminal Procedure."]
+    info = read_act_info("BNSS", header)
+    assert info.long_title == "An Act to consolidate and amend the law relating to Criminal Procedure."
+
+
+def test_missing_act_number_fails_loudly():
+    header = [BNSS_HEADER[0], BNSS_HEADER[2], BNSS_HEADER[3]]
+    with pytest.raises(ValueError):
+        read_act_info("BNSS", header)

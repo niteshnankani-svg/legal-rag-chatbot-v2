@@ -5,16 +5,17 @@ Why: a word belongs to the region where it starts (x0), the same rule
      the scan measured, so no word is ever cut in half.
 Fails: a Gazette page without a rule line raises; triage should have sent it to REVIEW.
 """
-from typing import Any, NamedTuple
 import re
 from typing import Any, NamedTuple
 
 from pdfplumber.page import Page
 
-from legal_rag.ingestion.parse_models import Element, ElementKind
+from legal_rag.ingestion.parse_models import ActInfo, Element, ElementKind
 from legal_rag.ingestion.scan import LAW_LEFT_X, LAW_RIGHT_X, RULE_LINE_MAX_TOP
 
 CITATION = re.compile(r"\d+ of \d{4}\.?")
+ACT_NUMBER = re.compile(r"NO\.\s*(\d+)\s+OF\s+(\d{4})")
+ACT_DATE = re.compile(r"^\[(.+?)\.?\]$")
 
 
 class Line(NamedTuple):
@@ -87,17 +88,27 @@ def parse_gazette_page(page: Page, act: str, page_num: int) -> list[Element]:
     below = [w for w in words if w["top"] > rule_bottom]
     return words_to_elements(below, act, page_num)
 
-    elements: list[Element] = []
-    for region, region_words in regions.items():
-        for line in group_lines(region_words):
-            if region == "law":
-                kind = ElementKind.LAW_LINE
-            elif CITATION.fullmatch(line.text):
-                kind = ElementKind.CITATION
-            else:
-                kind = ElementKind.SIDE_TITLE
-            elements.append(
-                Element(act=act, page_num=page_num, kind=kind,
-                        text=line.text, top=line.top, x0=line.x0)
-            )
-    return sorted(elements, key=lambda e: (e.top, e.x0))
+
+def read_act_info(act: str, header: list[str]) -> ActInfo:
+    """Read title, Act number, date and long title from the lines
+    between the masthead and 'BE it enacted'."""
+    number_match = None
+    date_match = None
+    long_title: list[str] = []
+    for line in header:
+        if number_match is None:
+            number_match = ACT_NUMBER.search(line)
+        if date_match is None:
+            date_match = ACT_DATE.match(line)
+        if line.startswith("An Act") or long_title:
+            long_title.append(line)
+    if not header or number_match is None or date_match is None or not long_title:
+        raise ValueError(
+            f"{act}: could not read the Act header from {header!r}")
+    return ActInfo(
+        act=act,
+        title=header[0],
+        act_number=f"{number_match.group(1)} of {number_match.group(2)}",
+        enacted_on=date_match.group(1),
+        long_title=" ".join(long_title),
+    )
