@@ -39,7 +39,8 @@ def scan_page(page: Page, act: str, page_num: int, x_tolerance: float = 3) -> Pa
         right_margin_words=right,
         rotated_chars=sum(1 for c in page.chars if not c.get("upright", True)),
         markers=markers,
-        schedule_heading=heading,          # ← this line must be here, inside the brackets
+        schedule_heading=heading,
+        # ← this line must be here, inside the brackets
 
     )
 

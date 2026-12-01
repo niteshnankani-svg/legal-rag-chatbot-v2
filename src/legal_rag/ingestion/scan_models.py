@@ -19,6 +19,21 @@ class PageRole(str, Enum):
     BACK_MATTER = "back_matter"
 
 
+class Route(str, Enum):
+    SKIP = "skip"                    # not law: front/back matter, forms
+    # table of contents: only used to check section counts
+    REFERENCE = "reference"
+    FIRST_PAGE = "first_page"        # Gazette page 1: cut masthead, save metadata
+    GAZETTE_BODY = "gazette_body"    # rule-line header cut + three-column crop
+    SINGLE_COLUMN = "single_column"  # DPDP body: header cut only, no crop
+    # schedule tables (BNSS offences, DPDP penalties)
+    TABLE = "table"
+    # breaks a rule (e.g. no rule line): a person checks it
+    REVIEW = "review"
+    # needs OCR / vision parser (none for these four Acts)
+    EXPENSIVE = "expensive"
+
+
 class PageScan(BaseModel):
     act: str
     page_num: int = Field(ge=1)
@@ -33,4 +48,5 @@ class PageScan(BaseModel):
     markers: list[Marker]
     role: PageRole | None = None
     schedule_heading: str | None = None
+    route: Route | None = None
     schedule: str | None = None
