@@ -181,6 +181,17 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
   different page numbers.
 
 
+  ## D25: Elements use Pydantic, not TypedDict
+- **Chose:** `Element` is a Pydantic model (`extra="forbid"`, field rules).
+- **Considered:** `TypedDict`, which is lighter (a plain dict), but only checked by
+  mypy before running, with no checks while the code runs and no value rules.
+- **Why Pydantic:** elements carry raw PDF text and are written to disk
+  (a boundary); a typo must fail on the spot (lesson from `chedule_heading`, D23);
+  consistent with `PageScan`.
+- **When TypedDict would win:** many tiny internal records in a hot loop that
+  never leave the code.
+
+
 
 
 ## Not yet decided (discussed only)
