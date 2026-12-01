@@ -5,13 +5,14 @@ Why: a word belongs to the region where it starts (x0), the same rule
      the scan measured, so no word is ever cut in half.
 Fails: a Gazette page without a rule line raises; triage should have sent it to REVIEW.
 """
+from legal_rag.ingestion.scan import LAW_LEFT_X, LAW_RIGHT_X, RULE_LINE_MAX_TOP
+from legal_rag.ingestion.parse_models import ActInfo, Element, ElementKind
+from pdfplumber.page import Page
 import re
 from typing import Any, NamedTuple
+MASTHEAD_END = "published for general information"
+ENACTMENT_START = "be it enacted"
 
-from pdfplumber.page import Page
-
-from legal_rag.ingestion.parse_models import ActInfo, Element, ElementKind
-from legal_rag.ingestion.scan import LAW_LEFT_X, LAW_RIGHT_X, RULE_LINE_MAX_TOP
 
 CITATION = re.compile(r"\d+ of \d{4}\.?")
 ACT_NUMBER = re.compile(r"NO\.\s*(\d+)\s+OF\s+(\d{4})")
@@ -112,3 +113,23 @@ def read_act_info(act: str, header: list[str]) -> ActInfo:
         enacted_on=date_match.group(1),
         long_title=" ".join(long_title),
     )
+
+
+def parse_first_page(page: Page, act: str) -> tuple[ActInfo, list[Element]]:
+    """Parse page 1 of a Gazette Act: skip the masthead, read the Act header
+    into ActInfo, and label everything from 'BE it enacted' onward."""
+    words = page.extract_words(x_tolerance=1)
+    lines = group_lines(words)
+    masthead_end = next(
+        (line for line in lines if MASTHEAD_END in line.text), None)
+    enactment = next(
+        (line for line in lines if line.text.lower().startswith(ENACTMENT_START)), None
+    )
+    if masthead_end is None or enactment is None:
+        raise ValueError(
+            f"{act} page 1: masthead end or enactment line not found")
+    header = [line.text for line in lines if masthead_end.top <
+              line.top < enactment.top]
+    info = read_act_info(act, header)
+    law_words = [w for w in words if w["top"] >= enactment.top]
+    return info, words_to_elements(law_words, act, 1)

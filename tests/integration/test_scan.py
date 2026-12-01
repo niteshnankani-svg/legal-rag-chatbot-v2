@@ -10,7 +10,8 @@ import pdfplumber
 
 from legal_rag.ingestion.parse import parse_gazette_page
 from legal_rag.ingestion.parse_models import ElementKind
-
+from legal_rag.ingestion.text_signals import assign_schedules
+from legal_rag.ingestion.parse import parse_first_page, parse_gazette_page
 BNS = Path("data/raw/bns_2023.pdf")
 DPDP = Path("data/raw/dpdp_2023.pdf")
 BNSS = Path("data/raw/bnss_2023.pdf")
@@ -80,3 +81,19 @@ def test_bns_page_38_citation_and_title():
     kinds = {e.text: e.kind for e in elements}
     assert kinds["37 of 1967."] == ElementKind.CITATION
     assert kinds["Hurt."] == ElementKind.SIDE_TITLE
+
+
+BSA = Path("data/raw/bsa_2023.pdf")
+GAZETTE_FILES = {"BNS": BNS, "BNSS": BNSS, "BSA": BSA}
+
+
+@pytest.mark.skipif(not BSA.exists(), reason="Act PDFs are not stored in git")
+@pytest.mark.parametrize("act", ["BNS", "BNSS", "BSA"])
+def test_first_page(act):
+    with pdfplumber.open(GAZETTE_FILES[act]) as pdf:
+        info, elements = parse_first_page(pdf.pages[0], act)
+    assert info.title.startswith("THE BHARATIYA")
+    assert info.act_number.endswith("of 2023")
+    assert elements[0].text.startswith("BE it enacted")
+    assert not any(
+        "GAZETTE" in e.text or "general information" in e.text for e in elements)
