@@ -191,6 +191,21 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 - **When TypedDict would win:** many tiny internal records in a hot loop that
   never leave the code.
 
+  ## D26: Keep x_tolerance=1; 0.5 rejected
+- **Tested:** x_tolerance=0.5 on all 423 pages, counting words not in the
+  system word list (scripts/compare_tolerance.py).
+- **Result:** 0.5 fixes some two-word glues (e.g. "paidto" → "paid to" on BNS p.41)
+  but splits spaced capital headings in every Act ("regi stered", "parliam ent",
+  "infor mation", "origi nally"); net unknown-word count is worse for BNS, BSA, DPDP.
+- **Known limitation:** rare two-word glues remain at x_tolerance=1
+  (e.g. "paidto", "issaid", "finewhich").
+- **Measurement caveat:** the word list lacks British spellings and inflections
+  ("offence", "rupees"), so counts are noisy. Good enough to see splits, not to
+  count glues precisely.
+- **Later options:** retrieval tolerates rare glues (embeddings + keyword search);
+  a targeted repair that splits an unknown token only when both halves are
+  known words, evaluated before use.
+
 
 
 
