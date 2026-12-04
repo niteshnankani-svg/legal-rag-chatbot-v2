@@ -259,6 +259,25 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 **Decision:** clean returns new copies (models are frozen), so raw text stays available for comparison. Dashes are kept: "—" is part of legal style.
 
 **Rejected:** a general spell-fixer (one glued word doesn't justify the risk of "fixing" legal terms like "undertrial" or "awardable").
+
+
+## D34 — Stitch: one pass for law lines, one pass for the margin
+
+**Measured on all four Acts:** 76/102 BNS pages (and every BNSS page) start mid-section; side titles sit up to 5 pt off their section's first line; BNSS prints the page number inside the law band on 154 pages; BNS §192 is printed "192.Whoever" (no space).
+
+**Decisions:**
+1. Law lines in reading order: a numbered line opens a SECTION; CHAPTER/PART opens a heading; a capital-letter line right after it is the chapter title; a centred line just before a section is a SUBHEADING; everything else joins the open block — so sections continue across pages.
+2. Margin pass: a side title or citation belongs to the section starting on or up to 6 pt below its line; above a page's first section, to the section running on.
+3. Running page numbers (a line equal to its page number) are dropped.
+4. Broken words are repaired by asking the Act itself: "imprison-"+"ment" → "imprisonment" (used 1,331 times), "property-"+"mark" keeps its hyphen ("propertymark" never appears).
+5. Page-start table rows take the section number of the row before them.
+6. `pipeline.load_act` is the one place that routes pages; stitch and tests use it.
+
+**Result:** BNS 358, BNSS 531, BSA 170, DPDP 44 sections — all numbers present once, all titled.
+
+**Known issue:** BNSS §359 has a 3-column compounding table inside the section (pp. 108–111); it is parsed as body text, so its rows read mixed line by line. To be fixed separately (D35).
+
+**Rejected:** a fixed list of word joins (misses new cases); an English dictionary for hyphens (doesn't know legal compounds like "house-trespass").
 ## Not yet decided (discussed only)
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
 - **Tables (BNSS First Schedule):** one chunk per row + stored as structured rows.
