@@ -4,8 +4,8 @@ What: one Element per line of text, labelled by what it is.
 Why: later steps need each line's kind, page and position, not one big string.
 Fails: Pydantic rejects empty text, negative positions and unknown fields.
 """
-from enum import Enum
 import re
+from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field
 

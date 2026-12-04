@@ -4,7 +4,6 @@ What: turn each PDF page into a PageScan row of quality signals.
 Why: triage (Step 3) routes pages by these numbers, not by guesswork.
 Fails: a page with no text layer gives char_count 0, never an exception.
 """
-import logging
 import csv
 import logging
 from pathlib import Path

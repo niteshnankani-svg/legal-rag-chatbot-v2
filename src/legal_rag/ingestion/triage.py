@@ -7,8 +7,9 @@ Fails: a page no rule covers goes to REVIEW; nothing is dropped silently.
 import logging
 from collections import Counter
 from pathlib import Path
-from legal_rag.ingestion.scan_models import PageRole, PageScan, Route
+
 from legal_rag.ingestion.scan import ACTS, scan_pdf, write_report
+from legal_rag.ingestion.scan_models import PageRole, PageScan, Route
 
 logger = logging.getLogger(__name__)
 

@@ -7,8 +7,8 @@ Fails: never raises on odd text; empty input returns zero values.
 
 import re
 
-
 from legal_rag.ingestion.scan_models import Marker, PageRole
+
 SCHEDULE_HEADING = re.compile(
     r"^\s*THE\s+(?:([A-Z]+)\s+)?SCHEDULE\b", flags=re.MULTILINE)
 

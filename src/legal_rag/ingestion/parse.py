@@ -5,11 +5,14 @@ Why: a word belongs to the region where it starts (x0), the same rule
      the scan measured, so no word is ever cut in half.
 Fails: a Gazette page without a rule line raises; triage should have sent it to REVIEW.
 """
-from legal_rag.ingestion.scan import LAW_LEFT_X, LAW_RIGHT_X, RULE_LINE_MAX_TOP
-from legal_rag.ingestion.parse_models import ActInfo, Element, ElementKind
-from pdfplumber.page import Page
 import re
 from typing import Any, NamedTuple
+
+from pdfplumber.page import Page
+
+from legal_rag.ingestion.parse_models import ActInfo, Element, ElementKind
+from legal_rag.ingestion.scan import LAW_LEFT_X, LAW_RIGHT_X, RULE_LINE_MAX_TOP
+
 MASTHEAD_END = "published for general information"
 ENACTMENT_START = "be it enacted"
 END_OF_ACT = "\u2014" * 4   # four em dashes: the line before the signatory
