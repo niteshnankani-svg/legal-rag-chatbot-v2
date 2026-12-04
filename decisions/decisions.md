@@ -245,6 +245,20 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 5. A row with no number at the top of a page is a new version whose section number is on the previous page (checked: all 4 cases). The stitch step copies the number; it does not merge text.
 
 **Result:** BNSS 469 rows (466 main + 3 Part II), DPDP 7.
+
+
+## D33 — Clean: only two rules, both measured
+
+**Measured on all four Acts (parsed pages only):**
+- Small-caps splits: 0 (only in the old India Code copy; gone with D29).
+- Glued words: 1 in the whole corpus ("diseasedangerous", BNS p74) — known limitation, no rule.
+- Curly quotes: 566 → straightened, so searches match what users type.
+- Section spacing "58 (a)" vs "58(b)": 1 of 466 rows → written one way.
+- Line-end hyphens: 21 → handled in Step 6 (stitch), where lines are joined.
+
+**Decision:** clean returns new copies (models are frozen), so raw text stays available for comparison. Dashes are kept: "—" is part of legal style.
+
+**Rejected:** a general spell-fixer (one glued word doesn't justify the risk of "fixing" legal terms like "undertrial" or "awardable").
 ## Not yet decided (discussed only)
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
 - **Tables (BNSS First Schedule):** one chunk per row + stored as structured rows.
