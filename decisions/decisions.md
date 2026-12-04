@@ -301,6 +301,20 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 
 **Result:** BNS 20 chapters / 27 sub-headings; BNSS 39 / 24; BSA 4 parts / 12 chapters / 10 sub-headings; DPDP 9 chapters. Every section has a chapter.
 
+
+## D37 — Chunking: structure-aware, recursive, with metadata
+
+**Method:** structure-aware recursive chunking + contextual header + section as parent.
+A section that fits 250 words is one chunk (898 of 1,103). A longer one is cut at its own structure, strongest first: sub-sections → Explanation/Illustration/Exception/proviso → clauses → sentences → semicolons/commas; small pieces are packed back up to the limit. Cuts before "(1)"/"(a)" only after . : ; — so "sub-section (1)" in a sentence is never a cut point. A short lead-in ("Whoever—") is repeated on every piece cut from it. Each table row is one chunk ("column: value"); 21 condition-only rows carry their section's offence.
+
+**Limit:** 250 words (~350 tokens) so header + chunk + question fit a 512-token reranker; re-check with the real tokenizer when the model is chosen.
+
+**Metadata on every chunk:** act, part, chapter number/title, sub-heading, section id/number/title, sub-sections covered, schedule, refers_to, pages. Sub-sections only for sections starting "N. (1)" (440); checked: every piece gets them and together they cover the section exactly. Table rows link to the sections they describe (522 of 526; the 4 others correctly have none).
+
+**Result:** 1,453 section chunks + 526 table-row chunks = 1,979; no word lost or added.
+
+**Rejected:** fixed windows / overlap (cut sections; D2); semantic chunking (the law marks its own boundaries); LLM/proposition chunking and PageIndex (paid, not repeatable, rewrites or drops the law); late chunking (little gain with headers).
+
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
 - **Tables (BNSS First Schedule):** one chunk per row + stored as structured rows.
 - **Side titles in Gazette pages:** detect the side column by character x-positions and crop it.

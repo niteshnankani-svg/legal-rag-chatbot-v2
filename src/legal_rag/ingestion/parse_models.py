@@ -126,3 +126,45 @@ class Section(BaseModel):
         parts = [self.act, self.part, f"Chapter {self.chapter_number}", self.subheading,
                  f"Section {self.number}"]
         return " > ".join(p for p in parts if p)
+
+
+class ChunkKind(str, Enum):
+    SECTION = "section"          # all or part of a section's text
+    TABLE_ROW = "table_row"      # one row of a schedule or section table
+
+
+class Chunk(BaseModel):
+    """One searchable piece (Step 8). The section stays the unit of truth;
+    a chunk is only how it gets searched. The metadata fields make it
+    possible to filter, cite and display without reading the text."""
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    # identity
+    id: str                          # "BNS-196-2", "BNSS-FIRST-42"
+    kind: ChunkKind
+    ordinal: int = Field(ge=1)       # piece number within its section or table
+    # where it lives (metadata)
+    act: str                         # "BNS"
+    part: str | None = None          # "PART II" (BSA only)
+    chapter_number: str | None = None    # "XI"
+    chapter_title: str | None = None     # "OF OFFENCES AGAINST THE STATE"
+    subheading: str | None = None        # "Of defamation"
+    # "BNS-196": the citation id, link to the whole section
+    section_id: str | None = None
+    section_number: str | None = None    # "196"
+    # "Promoting enmity between different groups..."
+    section_title: str | None = None
+    subsections: list[str] = []          # ["(1)", "(2)"] covered by this piece
+    schedule: str | None = None          # table rows: "FIRST", "359(1)", "THE"
+    # table rows: sections they describe, e.g. ["BNS-303"]
+    refers_to: list[str] = []
+    start_page: int = Field(ge=1)
+    end_page: int = Field(ge=1)
+    # content
+    header: str                      # address + title, embedded with the text
+    text: str = Field(min_length=1)
+
+    @property
+    def embed_text(self) -> str:
+        """What gets embedded and indexed: the header gives context to the text."""
+        return f"{self.header}\n{self.text}"
