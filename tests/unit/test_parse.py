@@ -1,5 +1,5 @@
 import pytest
-from legal_rag.ingestion.parse import group_lines
+
 from legal_rag.ingestion.parse import group_lines, read_act_info
 
 

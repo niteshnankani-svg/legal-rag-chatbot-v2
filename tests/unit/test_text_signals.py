@@ -7,7 +7,6 @@ from legal_rag.ingestion.text_signals import (
     long_token_ratio,
     page_markers,
     schedule_heading,
-    assign_schedules
 )
 
 
