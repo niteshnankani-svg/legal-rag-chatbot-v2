@@ -231,6 +231,20 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 2. In BNSS columns 4–6 (Cognizable, Bailable, Court) a cell line never starts with a number, because those columns only hold fixed phrases. A leading number moves to the column on its left.
 
 **Rejected:** one fixed set of edges (fails across pages); splitting by horizontal gaps (gaps between columns are as small as 2–4 pt, same as between words).
+
+
+## D32 — Tables: row gaps, asymmetric column search, several tables per page
+
+**Measured on all 32 BNSS pages:** wrapped lines are 9–10 pt apart; a new version of a section with no number ("If not committed.") is 13–18 pt (21 cases). Nothing falls between 10 and 13.
+
+**Decisions:**
+1. A gap > 11.5 pt starts a new row; it inherits the section number above.
+2. Column search window is 4 pt left / 20 pt right of the usual start (columns shift right up to 18 pt, left at most 3). The old ±12 window put 19 words in the wrong column; the new one puts 0.
+3. A page can hold several tables, one per column-number row, each with its own `TableSpec`. BNSS page 189 has Part II (offences against other laws, 4 columns, 3 rows).
+4. Part II uses fixed edges: with 3 rows, measuring by "most common x" picked the wrong spot.
+5. A row with no number at the top of a page is a new version whose section number is on the previous page (checked: all 4 cases). The stitch step copies the number; it does not merge text.
+
+**Result:** BNSS 469 rows (466 main + 3 Part II), DPDP 7.
 ## Not yet decided (discussed only)
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
 - **Tables (BNSS First Schedule):** one chunk per row + stored as structured rows.
