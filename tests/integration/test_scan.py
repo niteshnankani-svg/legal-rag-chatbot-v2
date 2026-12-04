@@ -129,3 +129,15 @@ def test_dpdp_page_12_page_number_dropped_heading_kept():
     assert not any(e.text == "12" for e in elements)
     heading = next(e for e in elements if "IGHTS AND DUTIES" in e.text)
     assert heading.kind == ElementKind.LAW_LINE      # small caps, but not a footnote
+
+
+BNS_PDF = Path("data/raw/bns_2023.pdf")
+
+
+@pytest.mark.skipif(not BNS_PDF.exists(), reason="Act PDFs are not stored in git")
+def test_bns_last_page_drops_signature_block():
+    with pdfplumber.open(BNS_PDF) as pdf:
+        elements = parse_gazette_page(pdf.pages[101], "BNS", 102)
+    text = " ".join(e.text for e in elements)
+    assert text.startswith("Of breach of contract")
+    assert "DIWAKAR" not in text and "UPLOADED" not in text

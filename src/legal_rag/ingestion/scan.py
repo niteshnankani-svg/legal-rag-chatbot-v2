@@ -44,7 +44,12 @@ def scan_page(page: Page, act: str, page_num: int, x_tolerance: float = 1) -> Pa
     drawn_rule = any(
         line["top"] < RULE_LINE_MAX_TOP and line["x1"] - line["x0"] > 200 for line in page.lines
     )
-    has_rule = typed_rule or drawn_rule
+    thin_rule = any(
+        r["top"] < RULE_LINE_MAX_TOP and r["x1"] -
+        r["x0"] > 200 and r["height"] < 2
+        for r in page.rects
+    )
+    has_rule = typed_rule or drawn_rule or thin_rule
     heading = schedule_heading(text)
     return PageScan(
         act=act,

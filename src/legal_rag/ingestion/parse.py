@@ -12,6 +12,7 @@ import re
 from typing import Any, NamedTuple
 MASTHEAD_END = "published for general information"
 ENACTMENT_START = "be it enacted"
+END_OF_ACT = "\u2014" * 4   # four em dashes: the line before the signatory
 
 
 CITATION = re.compile(r"\d+ of \d{4}\.?")
@@ -55,12 +56,16 @@ def group_lines(words: list[dict[str, Any]], tolerance: float = 3.0) -> list[Lin
 
 
 def rule_line_bottom(page: Page, words: list[dict[str, Any]]) -> float | None:
-    """Bottom of the header rule: typed underscores or a long drawn line near
-    the top. With a double line, the lower one counts."""
+    """Bottom of the header rule near the top of the page. It can be typed
+    underscores, a drawn line, or a thin rectangle (BNS p102). With a double
+    line, the lower one counts."""
     bottoms = [float(w["bottom"]) for w in words
                if w["text"].startswith("_____") and w["top"] < RULE_LINE_MAX_TOP]
     bottoms += [float(line["bottom"]) for line in page.lines
                 if line["top"] < RULE_LINE_MAX_TOP and line["x1"] - line["x0"] > 200]
+    bottoms += [float(rect["bottom"]) for rect in page.rects
+                if rect["top"] < RULE_LINE_MAX_TOP and rect["x1"] - rect["x0"] > 200
+                and rect["height"] < 2]
     return max(bottoms) if bottoms else None
 
 
@@ -89,13 +94,17 @@ def words_to_elements(words: list[dict[str, Any]], act: str, page_num: int) -> l
 
 
 def parse_gazette_page(page: Page, act: str, page_num: int) -> list[Element]:
-    """Parse a Gazette body page: drop everything above the rule line, then label the rest."""
+    """Parse a Gazette body page: drop everything above the rule line and,
+    on the Act's last page, everything from the end-of-Act dash line down."""
     words = page.extract_words(x_tolerance=1)
     rule_bottom = rule_line_bottom(page, words)
     if rule_bottom is None:
         raise ValueError(
             f"{act} page {page_num}: no rule line, should be routed to REVIEW")
-    below = [w for w in words if w["top"] > rule_bottom]
+    end = min((w["top"]
+              for w in words if w["text"].startswith(END_OF_ACT)), default=None)
+    below = [w for w in words
+             if w["top"] > rule_bottom and (end is None or w["top"] < end)]
     return words_to_elements(below, act, page_num)
 
 
