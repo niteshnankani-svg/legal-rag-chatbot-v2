@@ -278,7 +278,21 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 **Known issue:** BNSS §359 has a 3-column compounding table inside the section (pp. 108–111); it is parsed as body text, so its rows read mixed line by line. To be fixed separately (D35).
 
 **Rejected:** a fixed list of word joins (misses new cases); an English dictionary for hyphens (doesn't know legal compounds like "house-trespass").
+
+
+## D35 — Tables inside a section (BNSS §359)
+
+**Problem:** §359 prints two compounding tables (offence | section | who may compound) inside normal body pages 108–111, so the body parser mixed the columns into the section text.
+
+**Measured:** only these 4 pages, in all four Acts, have a column-number row on a body page. Row gaps are 12.7 pt inside a row vs 13 pt between rows — too close to split on.
+
+**Decision:** cut the table area out (from its heading box to the next drawn line, or the page end on p108); read it with fixed column edges (offence < 250 < section < 330 < person); a new row starts on every line with a section number. The body parser skips that area. Rows are labelled "359(1)" (without the Court's permission) and "359(2)" (with permission).
+
+**Result:** 37 + 13 = 50 rows, each checked by eye; §359 text drops from 8,075 jumbled characters to 2,258 clean ones.
+
+**Rejected:** gap-based rows (12.7 vs 13 pt); routing the whole pages to TABLE (the pages also hold the section's own text).
 ## Not yet decided (discussed only)
+
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
 - **Tables (BNSS First Schedule):** one chunk per row + stored as structured rows.
 - **Side titles in Gazette pages:** detect the side column by character x-positions and crop it.
