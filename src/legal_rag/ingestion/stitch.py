@@ -26,7 +26,8 @@ CHAPTER_OR_PART = re.compile(r"^(CHAPTER|PART)\s?([IVXLC]+)\b")
 # "PRELIMINARY"
 CAPS_TITLE = re.compile(r"^[A-Z][A-Z ,.'&\-—()]+$")
 ILLUSTRATION = re.compile(r"^Illustrations?\.$")
-CENTRED_X = 190          # headings sit right of this; body lines start at 118-166
+CENTRED_X = 190          # a line starting right of this is centred
+HEADING_MIN_X = 150      # long centred headings start at 151-189; body lines at 118-166
 TITLE_TOLERANCE = 6      # side titles sit up to 5 pt off their section's first line
 WORD = re.compile(r"[A-Za-z][A-Za-z-]*")
 
@@ -63,9 +64,14 @@ def repair_cell(cell: str, vocab: Counter[str]) -> str:
 
 
 def is_subheading(line: Element, next_text: str) -> bool:
-    """A centred line that introduces the next section ("Of hurt", "A.—Summons")."""
+    """A centred line that introduces the next section ("Of hurt", "A.—Summons").
+    Long headings start as far left as x=151, but body lines that end a
+    section start at 166 in lower case ("used for any religious purpose."),
+    so left of 190 a heading must start with a capital letter."""
     text = line.text
-    return (line.x0 >= CENTRED_X and not text.startswith("(")
+    centred = line.x0 >= CENTRED_X or (
+        line.x0 >= HEADING_MIN_X and text[:1].isupper())
+    return (centred and not text.startswith("(")
             and not ILLUSTRATION.match(text) and not CAPS_TITLE.match(text)
             and bool(SECTION_START.match(next_text) or CHAPTER_OR_PART.match(next_text)))
 

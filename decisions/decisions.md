@@ -293,6 +293,14 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
 **Rejected:** gap-based rows (12.7 vs 13 pt); routing the whole pages to TABLE (the pages also hold the section's own text).
 ## Not yet decided (discussed only)
 
+## D36 — Heading tree, and long sub-headings
+
+**Decision:** build_tree walks the Blocks in order, remembering the current part, chapter and sub-heading, and writes them onto each Section. A new chapter clears the sub-heading; a new part clears both. `Section.path` is computed, not stored (e.g. "BNS > Chapter XIX > Of defamation > Section 356").
+
+**Found while measuring:** 5 long sub-headings start left of x=190 (151–189) and were missed in Step 6. Lowering the limit alone would also catch ordinary last lines of sections at x=166 ("to be triable."). Rule: left of 190, a heading must start with a capital letter. Checked on every line before a section in all four Acts: all real sub-headings found, no false ones.
+
+**Result:** BNS 20 chapters / 27 sub-headings; BNSS 39 / 24; BSA 4 parts / 12 chapters / 10 sub-headings; DPDP 9 chapters. Every section has a chapter.
+
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
 - **Tables (BNSS First Schedule):** one chunk per row + stored as structured rows.
 - **Side titles in Gazette pages:** detect the side column by character x-positions and crop it.

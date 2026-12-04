@@ -101,3 +101,28 @@ class Block(BaseModel):
     start_page: int = Field(ge=1)
     end_page: int = Field(ge=1)
     citations: list[str] = []    # margin notes like "10 of 1897."
+
+
+class Section(BaseModel):
+    """A section with its full address in the Act (Step 7)."""
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    act: str
+    number: str                      # "351", "4A"
+    title: str                       # side title
+    text: str
+    start_page: int = Field(ge=1)
+    end_page: int = Field(ge=1)
+    citations: list[str] = []
+    part: str | None = None          # "PART II" (BSA only)
+    chapter_number: str              # "XIX"
+    # "OF CRIMINAL INTIMIDATION, INSULT, ANNOYANCE, DEFAMATION, ETC."
+    chapter_title: str
+    subheading: str | None = None    # "Of defamation", "A.—Summons"
+
+    @property
+    def path(self) -> str:
+        """Where the section lives, e.g. 'BNS > Chapter XIX > Of defamation > Section 356'."""
+        parts = [self.act, self.part, f"Chapter {self.chapter_number}", self.subheading,
+                 f"Section {self.number}"]
+        return " > ".join(p for p in parts if p)

@@ -72,3 +72,23 @@ def test_page_start_row_gets_section_number():
     stitched = stitch_rows(rows, VOCAB)
     assert stitched[1].cells[0] == "56"
     assert not stitched[1].is_continuation
+
+
+def test_long_subheading_left_of_190_is_found():
+    elements = [
+        line("C.—Urgent cases of nuisance or apprehended danger", 49, 300, x0=187),
+        line("163. (1) In cases where", 49, 320),
+    ]
+    sub, _ = stitch_act("BNSS", elements, VOCAB)
+    assert sub.kind == BlockKind.SUBHEADING
+
+
+def test_lowercase_last_line_of_a_section_is_not_a_subheading():
+    elements = [
+        line("12. Whoever does", 9, 280),
+        line("to be triable.", 9, 300, x0=166),
+        line("13. Every person", 9, 320),
+    ]
+    blocks = stitch_act("BNSS", elements, VOCAB)
+    assert [b.kind for b in blocks] == [BlockKind.SECTION, BlockKind.SECTION]
+    assert blocks[0].text == "12. Whoever does to be triable."
