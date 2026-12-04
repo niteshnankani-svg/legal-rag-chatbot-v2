@@ -78,3 +78,26 @@ class TableRow(BaseModel):
     schedule: str
     cells: list[str]
     is_continuation: bool = False
+
+
+class BlockKind(str, Enum):
+    # text before the first heading ("BE it enacted ...")
+    PREAMBLE = "preamble"
+    PART = "part"                # "PART I" (BSA)
+    CHAPTER = "chapter"          # "CHAPTER I" + its capital-letter title
+    SUBHEADING = "subheading"    # "Of hurt", "A.—Summons": groups a few sections
+    SECTION = "section"          # one numbered section with its side title
+
+
+class Block(BaseModel):
+    """One piece of an Act after stitching: a heading or a whole section."""
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    act: str
+    kind: BlockKind
+    number: str | None = None    # "192", "4A" for sections; "I", "XX" for chapters
+    title: str = ""              # side title, chapter title or sub-heading text
+    text: str = ""               # the law text, lines joined
+    start_page: int = Field(ge=1)
+    end_page: int = Field(ge=1)
+    citations: list[str] = []    # margin notes like "10 of 1897."
