@@ -207,29 +207,30 @@ Scan → batch → triage → parse → clean → stitch → heading tree → ch
   known words, evaluated before use.
 
 
-(legal-rag) apple@Unknown_d6:3c:be:9b:d4:c4 legal_rag_chatbot_v2 % uv run pytest -q
-git add -A
-git commit -m "Switch DPDP to official Gazette copy; detect drawn header rule"
-..........................................................F.......                         [100%]
-============================================ FAILURES ============================================
-________________________________ test_dpdp_body_is_single_column _________________________________
+## D30 — Tables: cut columns by x, start rows at the section number
 
-    def test_dpdp_body_is_single_column():
->       assert triage(make_row(act="DPDP", has_rule_line=False)
-                      ) == Route.SINGLE_COLUMN
-E       AssertionError: assert <Route.REVIEW: 'review'> == <Route.SINGLE...ingle_column'>
-E         
-E         - single_column
-E         + review
+**Problem:** pdfplumber's `find_tables()` finds nothing. The BNSS First Schedule (pp. 158–189) and the DPDP Schedule (p. 21) have no vertical lines, only horizontal rules.
 
-tests/unit/test_triage.py:32: AssertionError
-==================================== short test summary info =====================================
-FAILED tests/unit/test_triage.py::test_dpdp_body_is_single_column - AssertionError: assert <Route.REVIEW: 'review'> == <Route.SINGLE...ingle_column'>
-1 failed, 65 passed in 32.70s
-[main 0d5e307] Switch DPDP to official Gazette copy; detect drawn header rule
- 7 files changed, 872 insertions(+), 882 deletions(-)
-(legal-rag) apple@Unknown_d6:3c:be:9b:d4:c4 legal_rag_chatbot_v2 % 
+**Decision:** Treat them as whitespace tables.
+- Data band: between the heading box and the bottom rule.
+- Columns: fixed x cut points per table (BNSS 6 columns, DPDP 3).
+- A new row starts when the first column holds a number (e.g. `57`, `58 (a)`, `1.`); lines with an empty first column join the current row.
+- A row at the top of a page with no number is marked a continuation; the stitch step joins it to the previous page.
+- Page 158 explanatory notes are kept as normal text (they define "cognizable").
 
+**Checked:** No chapter rows inside the table — "Chapter" appears only inside cell text (pp. 173, 179).
+
+**Rejected:** `find_tables()` (needs a grid); OCR or a vision model (slow, costly, and unnecessary when the text and positions are exact).
+
+## D31 — Table columns: measure edges per page, plus a number rule
+
+**Problem:** Column starts shift a few points between pages (Cognizable 285 on p159, 292 on p189) and even between rows on one page (Defamation rows on p188). Fixed edges put words in the wrong column, e.g. the "2" of "imprisonment for 2 years" landed in Cognizable.
+
+**Decision:**
+1. Edges are measured per page: the most common word x near each column's usual start, minus 2.
+2. In BNSS columns 4–6 (Cognizable, Bailable, Court) a cell line never starts with a number, because those columns only hold fixed phrases. A leading number moves to the column on its left.
+
+**Rejected:** one fixed set of edges (fails across pages); splitting by horizontal gaps (gaps between columns are as small as 2–4 pt, same as between words).
 ## Not yet decided (discussed only)
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
 - **Tables (BNSS First Schedule):** one chunk per row + stored as structured rows.

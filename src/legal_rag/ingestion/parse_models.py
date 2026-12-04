@@ -66,3 +66,15 @@ def read_act_info(act: str, header: list[str]) -> ActInfo:
         enacted_on=date_match.group(1),
         long_title=" ".join(long_title),
     )
+
+
+class TableRow(BaseModel):
+    """One row of a schedule table. Cells are joined across lines; a row
+    that starts a page with no number is a continuation from the last page."""
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    act: str
+    page_num: int = Field(ge=1)
+    schedule: str
+    cells: list[str]
+    is_continuation: bool = False
