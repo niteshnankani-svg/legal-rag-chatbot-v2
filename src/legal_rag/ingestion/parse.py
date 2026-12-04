@@ -96,9 +96,12 @@ def words_to_elements(words: list[dict[str, Any]], act: str, page_num: int) -> l
     return sorted(elements, key=lambda e: (e.top, e.x0))
 
 
-def parse_gazette_page(page: Page, act: str, page_num: int) -> list[Element]:
+def parse_gazette_page(
+    page: Page, act: str, page_num: int, skip: tuple[float, float] | None = None
+) -> list[Element]:
     """Parse a Gazette body page: drop everything above the rule line and,
-    on the Act's last page, everything from the end-of-Act dash line down."""
+    on the Act's last page, everything from the end-of-Act dash line down.
+    `skip` is a (top, bottom) stretch already taken by a table parser."""
     words = page.extract_words(x_tolerance=1)
     rule_bottom = rule_line_bottom(page, words)
     if rule_bottom is None:
@@ -107,7 +110,8 @@ def parse_gazette_page(page: Page, act: str, page_num: int) -> list[Element]:
     end = min((w["top"]
               for w in words if w["text"].startswith(END_OF_ACT)), default=None)
     below = [w for w in words
-             if w["top"] > rule_bottom and (end is None or w["top"] < end)]
+             if w["top"] > rule_bottom and (end is None or w["top"] < end)
+             and not (skip and skip[0] <= w["top"] <= skip[1])]
     return words_to_elements(below, act, page_num)
 
 

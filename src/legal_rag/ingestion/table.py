@@ -121,3 +121,53 @@ def parse_table_page(page: Page, act: str, page_num: int, schedule: str) -> list
         band_words = [w for w in words if top < w["top"] < bottom]
         rows.extend(parse_band(band_words, spec, act, page_num))
     return rows
+
+
+# Tables printed inside a section on normal body pages (BNSS section 359:
+# who may compound an offence). Measured: only these 4 pages in all four Acts
+# have a column-number row on a body page.
+INLINE_TABLES: dict[tuple[str, int], str] = {
+    ("BNSS", 108): "359(1)",   # compoundable without the Court's permission
+    ("BNSS", 109): "359(1)",
+    ("BNSS", 110): "359(1)",
+    ("BNSS", 111): "359(2)",   # compoundable with the Court's permission
+}
+# Fixed edges: offence text ends by x=241, section numbers start at 259,
+# the last column starts at 357.
+INLINE_EDGES = [0, 250, 330]
+HEADER_BOX_HEIGHT = 60   # the column-heading box sits within 60 pt above the number row
+
+
+def parse_inline_table(page: Page, act: str, page_num: int) -> tuple[list[TableRow], tuple[float, float]]:
+    """Cut the table out of a body page. Returns its rows and the (top, bottom)
+    stretch of the page it covers, so the body parser can skip that stretch.
+    A row starts on the line that has a section number in column 2."""
+    words = page.extract_words(x_tolerance=1)
+    number_row = next(line for line in group_lines(words)
+                      if COLUMN_NUMBERS.match(line.text))
+    above = [float(r["top"]) for r in page.lines
+             if number_row.top - HEADER_BOX_HEIGHT < r["top"] < number_row.top]
+    below = sorted(float(r["top"])
+                   for r in page.lines if r["top"] > number_row.top)
+    box_top = min(above, default=number_row.top)
+    top = below[0]
+    bottom = below[1] if len(below) > 1 else float(
+        page.height)   # p108: runs to the page end
+
+    rows: list[list[list[str]]] = []
+    for line in group_lines([w for w in words if top < w["top"] < bottom]):
+        cells: list[list[str]] = [[] for _ in INLINE_EDGES]
+        for w in line.words:
+            cells[column_of(w["x0"], INLINE_EDGES)].append(w["text"])
+        if cells[1] or not rows:                  # section number => new row
+            rows.append(cells)
+        else:
+            for i, cell in enumerate(cells):
+                rows[-1][i].extend(cell)
+
+    table = [
+        TableRow(act=act, page_num=page_num, schedule=INLINE_TABLES[(act, page_num)],
+                 cells=[" ".join(cell) for cell in cells])
+        for cells in rows
+    ]
+    return table, (box_top - 1, bottom)

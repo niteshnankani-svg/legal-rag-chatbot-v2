@@ -18,7 +18,11 @@ from legal_rag.ingestion.parse import (
 from legal_rag.ingestion.parse_models import Element, TableRow
 from legal_rag.ingestion.scan import scan_pdf
 from legal_rag.ingestion.scan_models import Route
-from legal_rag.ingestion.table import parse_table_page
+from legal_rag.ingestion.table import (
+    INLINE_TABLES,
+    parse_inline_table,
+    parse_table_page,
+)
 from legal_rag.ingestion.triage import triage
 
 
@@ -31,8 +35,12 @@ def load_act(path: Path, act: str) -> tuple[list[Element], list[TableRow]]:
             route = triage(scan)
             page = pdf.pages[scan.page_num - 1]
             if route == Route.GAZETTE_BODY:
-                elements += [clean_element(e)
-                             for e in parse_gazette_page(page, act, scan.page_num)]
+                skip = None
+                if (act, scan.page_num) in INLINE_TABLES:
+                    table, skip = parse_inline_table(page, act, scan.page_num)
+                    rows += [clean_row(r) for r in table]
+                body = parse_gazette_page(page, act, scan.page_num, skip=skip)
+                elements += [clean_element(e) for e in body]
             elif route == Route.FIRST_PAGE:
                 _, first = parse_first_page(page, act)
                 elements += [clean_element(e) for e in first]
