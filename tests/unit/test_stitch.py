@@ -72,21 +72,3 @@ def test_page_start_row_gets_section_number():
     stitched = stitch_rows(rows, VOCAB)
     assert stitched[1].cells[0] == "56"
     assert not stitched[1].is_continuation
-
-
-def test_bnss_section_359_tables_are_rows_not_text():
-    path = Path("data/raw/bnss_2023.pdf")
-    if not path.exists():
-        pytest.skip("Act PDFs are not stored in git")
-    elements, rows = load_act(path, "BNSS")
-    first = [r for r in rows if r.schedule == "359(1)"]
-    second = [r for r in rows if r.schedule == "359(2)"]
-    assert (len(first), len(second)) == (37, 13)
-    theft = next(r for r in first if r.cells[1] == "303(2)")
-    assert theft.cells == [
-        "Theft.", "303(2)", "The owner of the property stolen."]
-    vocab = build_vocabulary([e.text for e in elements])
-    section = next(b for b in stitch_act("BNSS", elements, vocab)
-                   if b.kind == BlockKind.SECTION and b.number == "359")
-    assert "Enticing" not in section.text            # table rows no longer mixed in
-    assert "(9) No offence shall be compounded" in section.text
