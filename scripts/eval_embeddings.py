@@ -8,7 +8,12 @@ What: build all 1,979 chunks from the four Acts, embed them with each model,
 Why: public leaderboards do not test Indian statutes; our own questions do.
 Run: uv run --group eval python scripts/eval_embeddings.py
      uv run --group eval python scripts/eval_embeddings.py --models bm25 bge-m3
-Output: a table on screen and reports/embedding_eval.json.
+     uv run --group eval python scripts/eval_embeddings.py --goldens data/eval/plain_goldens.json
+     ... --rewrite   search with the LLM's SearchPlan (needs ANTHROPIC_API_KEY);
+                     rows are named "<model>+rewrite"
+     ... --rewrite --keep-original --no-act-filter   the variants measured for D40
+Output: a table on screen and reports/embedding_eval.json
+        (reports/embedding_eval_<goldens file>.json for another question set).
 """
 import argparse
 import gc
@@ -64,9 +69,9 @@ def build_chunks() -> list[Chunk]:
     return chunk_sections(enrich(sections)) + chunk_rows(rows)
 
 
-def load_goldens() -> list[dict]:
+def load_goldens(path: Path) -> list[dict]:
     """Each golden gets 'expected': {"BNS-322"} and 'names_section': True/False."""
-    goldens = json.loads(GOLDENS.read_text(encoding="utf-8"))
+    goldens = json.loads(path.read_text(encoding="utf-8"))
     for g in goldens:
         g["expected"] = {f"{g['act_code']}-{s.split()[-1]}" for s in g["expected_section_numbers"]}
         g["names_section"] = bool(NAMES_A_SECTION.search(g["question"]))
@@ -98,6 +103,8 @@ def score(goldens: list[dict], rankings: list[list[set[str]]]) -> dict:
     """Recall@1/5/10 and MRR@10, overall, per Act, and with/without the
     section number in the question."""
     def metrics(pairs: list[tuple[dict, list[set[str]]]]) -> dict:
+        if not pairs:
+            return {"n": 0}
         out = {}
         firsts = []
         for g, ranks in pairs:
@@ -115,6 +122,8 @@ def score(goldens: list[dict], rankings: list[list[set[str]]]) -> dict:
         result[act] = metrics([p for p in pairs if p[0]["act_code"] == act])
     result["names_section"] = metrics([p for p in pairs if p[0]["names_section"]])
     result["plain"] = metrics([p for p in pairs if not p[0]["names_section"]])
+    for style in sorted({g.get("style") for g in goldens} - {None}):   # plain / hinglish
+        result[f"style_{style}"] = metrics([p for p in pairs if p[0].get("style") == style])
     return result
 
 
@@ -175,25 +184,57 @@ def embed_openai(model_id: str, chunks: list[Chunk], questions: list[str], name:
     return docs, encode(questions), {}
 
 
-def bm25_orders(chunks: list[Chunk], questions: list[str]) -> list[list[int]]:
-    """Keyword baseline: no meaning, only shared words."""
+def bm25_scores(chunks: list[Chunk], texts: list[str]) -> np.ndarray:
+    """Keyword baseline: no meaning, only shared words. One row per text."""
     from rank_bm25 import BM25Okapi
 
     def tokens(text: str) -> list[str]:
         return re.findall(r"[a-z0-9]+", text.lower())
 
     bm25 = BM25Okapi([tokens(c.embed_text) for c in chunks])
-    return [list(np.argsort(-bm25.get_scores(tokens(q)))) for q in questions]
+    return np.array([bm25.get_scores(tokens(t)) for t in texts])
 
 
-def rerank_orders(reranker, chunks: list[Chunk], questions: list[str],
+def search_plans(questions: list[str], goldens_path: Path) -> list:
+    """The LLM's SearchPlan for each question, cached so a re-run costs nothing
+    and gives the same plans."""
+    from legal_rag.retrieval.rewrite import SearchPlan, rewrite
+
+    cache = CACHE / f"rewrites_{goldens_path.stem}.json"
+    saved = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else {}
+    plans = []
+    for q in questions:
+        if q not in saved:
+            saved[q] = rewrite(q).model_dump(mode="json")
+            print(f"  {q[:60]!r} -> {saved[q]['acts']} {saved[q]['legal_query'][:60]!r}")
+        plans.append(SearchPlan.model_validate(saved[q]))
+    CACHE.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps(saved, indent=2, ensure_ascii=False), encoding="utf-8")
+    return plans
+
+
+def orders_for(rows: np.ndarray, groups: list[list[int]], allowed: list[np.ndarray | None]) -> list[list[int]]:
+    """Per question: best score over its queries (rows), chunks outside its
+    Acts pushed to the bottom, then chunk indexes best-first."""
+    orders = []
+    for group, mask in zip(groups, allowed, strict=True):
+        best = rows[group].max(axis=0).astype(float)
+        if mask is not None:
+            best[~mask] = -np.inf
+        orders.append(list(np.argsort(-best)))
+    return orders
+
+
+def rerank_orders(reranker, chunks: list[Chunk], texts: list[list[str]],
                   orders: list[list[int]]) -> list[list[int]]:
     """Re-order each question's top RERANK_TOP chunks with the cross-encoder,
-    which reads question and chunk together."""
+    which reads question and chunk together. With several texts per question
+    (original + rewrite), a chunk keeps its best score."""
     new_orders = []
-    for q, order in zip(questions, orders, strict=True):
+    for group, order in zip(texts, orders, strict=True):
         top = order[:RERANK_TOP]
-        scores = reranker.predict([(q, chunks[i].embed_text) for i in top])
+        pairs = [(t, chunks[i].embed_text) for t in group for i in top]
+        scores = np.array(reranker.predict(pairs)).reshape(len(group), len(top)).max(axis=0)
         new_orders.append([top[j] for j in np.argsort(-scores)] + order[RERANK_TOP:])
     return new_orders
 
@@ -212,38 +253,71 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--models", nargs="+", default=list(MODELS), choices=list(MODELS))
     parser.add_argument("--no-rerank", action="store_true")
+    parser.add_argument("--goldens", type=Path, default=GOLDENS)
+    parser.add_argument("--rewrite", action="store_true")
+    parser.add_argument("--keep-original", action="store_true",
+                        help="with --rewrite: also search with the user's own words")
+    parser.add_argument("--no-act-filter", action="store_true",
+                        help="with --rewrite: do not limit the search to the Acts the LLM named")
     args = parser.parse_args()
+    report_path = REPORT if args.goldens == GOLDENS else REPORT.with_name(
+        f"embedding_eval_{args.goldens.stem}.json")
 
     print("Building chunks from the four Acts (about 2 minutes) ...")
     chunks = build_chunks()
-    goldens = load_goldens()
+    goldens = load_goldens(args.goldens)
     questions = [g["question"] for g in goldens]
     print(f"{len(chunks)} chunks, {len(goldens)} questions")
+
+    # What each question searches with: itself, or the LLM's queries + Act filter
+    if args.rewrite:
+        print("\n=== rewriting questions (Claude) ===")
+        plans = search_plans(questions, args.goldens)
+        own = args.keep_original
+        query_lists = [([q] if own else []) + plan.queries for q, plan in zip(questions, plans, strict=True)]
+        chunk_acts = np.array([c.act for c in chunks])
+        allowed = [np.isin(chunk_acts, [a.value for a in plan.acts])
+                   if plan.acts and not args.no_act_filter else None for plan in plans]
+        rerank_texts = [([q] if own else []) + [plan.legal_query]
+                        for q, plan in zip(questions, plans, strict=True)]
+    else:
+        query_lists = [[q] for q in questions]
+        allowed = [None] * len(questions)
+        rerank_texts = [[q] for q in questions]
+    texts = [t for group in query_lists for t in group]           # all queries, flat
+    groups, start = [], 0
+    for group in query_lists:                                     # which rows belong to which question
+        groups.append(list(range(start, start + len(group))))
+        start += len(group)
+    suffix = ("+rewrite" + ("+original" if args.keep_original else "")
+              + ("-nofilter" if args.no_act_filter else "")) if args.rewrite else ""
 
     # Phase 1: each model retrieves, one at a time, and is freed before the next
     orders_by_model: dict[str, list[list[int]]] = {}
     report: dict = {}
     for name in args.models:
-        print(f"\n=== {name} ===")
+        print(f"\n=== {name}{suffix} ===")
         started = time.time()
         try:
             if name == "bm25":
-                orders, info = bm25_orders(chunks, questions), {}
+                rows, info = bm25_scores(chunks, texts), {}
             else:
                 if name.startswith("openai") and not os.environ.get("OPENAI_API_KEY"):
                     print("skipped: OPENAI_API_KEY is not set")
                     continue
                 embed = embed_openai if name.startswith("openai") else embed_hf
-                docs, queries, info = embed(MODELS[name], chunks, questions, name)
-                orders = [list(np.argsort(-(docs @ q))) for q in queries]
+                docs, queries, info = embed(MODELS[name], chunks, texts, name)
+                rows = queries @ docs.T
+            orders = orders_for(rows, groups, allowed)
         except Exception as error:  # noqa: BLE001 - one model failing (gated, no key, no memory) must not stop the others
             print(f"skipped: {type(error).__name__}: {error}")
             free_memory()
             continue
         info["seconds"] = round(time.time() - started)
         plain = [ranked_sections(o, chunks) for o in orders]
-        report[name] = {"info": info, "embedding": score(goldens, plain), "misses": misses(goldens, plain)}
-        orders_by_model[name] = orders
+        report[name + suffix] = {"info": info, "embedding": score(goldens, plain),
+                                 "misses": misses(goldens, plain)}
+        orders_by_model[name + suffix] = orders
 
     # Phase 2: the reranker loads only now, when no embedding model is in memory
     if not args.no_rerank and orders_by_model:
@@ -253,21 +327,21 @@ def main() -> None:
         reranker = CrossEncoder(RERANKER, max_length=MAX_TOKENS)
         for name, orders in orders_by_model.items():
             reranked = [ranked_sections(o, chunks)
-                        for o in rerank_orders(reranker, chunks, questions, orders)]
+                        for o in rerank_orders(reranker, chunks, rerank_texts, orders)]
             report[name]["reranked"] = score(goldens, reranked)
             report[name]["misses_reranked"] = misses(goldens, reranked)
 
-    report = (json.loads(REPORT.read_text()) if REPORT.exists() else {}) | report   # keep earlier runs
-    print("\n" + f"{'model':<22}{'R@1':>6}{'R@5':>6}{'R@10':>6}{'MRR':>6}   |  reranked:"
+    report = (json.loads(report_path.read_text()) if report_path.exists() else {}) | report   # keep earlier runs
+    print("\n" + f"{'model':<34}{'R@1':>6}{'R@5':>6}{'R@10':>6}{'MRR':>6}   |  reranked:"
           f"{'R@1':>6}{'R@5':>6}{'R@10':>6}{'MRR':>6}")
     for name, entry in report.items():
         e = entry["embedding"]["all"]
         r = entry.get("reranked", {}).get("all", {})
-        print(f"{name:<22}" + "".join(f"{e[m]:>6}" for m in ("R@1", "R@5", "R@10", "MRR"))
+        print(f"{name:<34}" + "".join(f"{e[m]:>6}" for m in ("R@1", "R@5", "R@10", "MRR"))
               + "   |           " + "".join(f"{r.get(m, '-'):>6}" for m in ("R@1", "R@5", "R@10", "MRR")))
-    REPORT.parent.mkdir(exist_ok=True)
-    REPORT.write_text(json.dumps(report, indent=2))
-    print(f"\nFull report (per Act, misses, chunk token lengths): {REPORT}")
+    report_path.parent.mkdir(exist_ok=True)
+    report_path.write_text(json.dumps(report, indent=2))
+    print(f"\nFull report (per Act, misses, chunk token lengths): {report_path}")
 
 
 if __name__ == "__main__":

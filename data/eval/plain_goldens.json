@@ -1,0 +1,247 @@
+[
+  {
+    "id": "PLAIN_BNS_001",
+    "act_code": "BNS",
+    "style": "plain",
+    "question": "My neighbour's son grabbed my mother's gold chain on the road and ran off on a bike. What crime is this?",
+    "expected_section_numbers": [
+      "Section 304"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BNS_002",
+    "act_code": "BNS",
+    "style": "plain",
+    "question": "Someone keeps following my sister and messaging her on Instagram even after she told him to stop. Is that a crime?",
+    "expected_section_numbers": [
+      "Section 78"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BNS_003",
+    "act_code": "BNS",
+    "style": "hinglish",
+    "question": "Mere pati aur saas mujhe dahej ke liye roz pareshan karte hain, kis kanoon ke under complaint hogi?",
+    "expected_section_numbers": [
+      "Section 85",
+      "Section 86"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BNS_004",
+    "act_code": "BNS",
+    "style": "plain",
+    "question": "A truck hit a man and the driver drove away without telling the police. How much jail can the driver get?",
+    "expected_section_numbers": [
+      "Section 106"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BNS_005",
+    "act_code": "BNS",
+    "style": "hinglish",
+    "question": "Kisi ne online paise le liye aur product nahi bheja, ye dhokha hai na? Iski saza kya hai?",
+    "expected_section_numbers": [
+      "Section 318"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BNS_006",
+    "act_code": "BNS",
+    "style": "plain",
+    "question": "My business partner kept the money I gave him for the shop and spent it on himself. What offence is that?",
+    "expected_section_numbers": [
+      "Section 316"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BNSS_001",
+    "act_code": "BNSS",
+    "style": "plain",
+    "question": "The police station refused to write down my complaint. What can I do now?",
+    "expected_section_numbers": [
+      "Section 173"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BNSS_002",
+    "act_code": "BNSS",
+    "style": "hinglish",
+    "question": "Kya main FIR WhatsApp ya email se bhi kar sakta hoon?",
+    "expected_section_numbers": [
+      "Section 173"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BNSS_003",
+    "act_code": "BNSS",
+    "style": "plain",
+    "question": "Police picked up my brother last night. How long can they keep him before taking him to a judge?",
+    "expected_section_numbers": [
+      "Section 58",
+      "Section 187"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BNSS_004",
+    "act_code": "BNSS",
+    "style": "plain",
+    "question": "I'm scared I'll be arrested in a false case. Can I get bail before the arrest?",
+    "expected_section_numbers": [
+      "Section 482"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BNSS_005",
+    "act_code": "BNSS",
+    "style": "hinglish",
+    "question": "Mera bhai arrest hua hai, kya police ko ghar walon ko batana zaroori hai?",
+    "expected_section_numbers": [
+      "Section 48"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BNSS_006",
+    "act_code": "BNSS",
+    "style": "plain",
+    "question": "My husband left me and gives no money for me and our kids. Can I claim a monthly amount from him?",
+    "expected_section_numbers": [
+      "Section 144"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BSA_001",
+    "act_code": "BSA",
+    "style": "plain",
+    "question": "Police beat my friend until he confessed. Can that confession be used against him in court?",
+    "expected_section_numbers": [
+      "Section 22",
+      "Section 23"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BSA_002",
+    "act_code": "BSA",
+    "style": "plain",
+    "question": "Can WhatsApp chats and call recordings be used as proof in court?",
+    "expected_section_numbers": [
+      "Section 61",
+      "Section 63"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BSA_003",
+    "act_code": "BSA",
+    "style": "hinglish",
+    "question": "Kya court meri biwi ko force kar sakta hai ki wo hum dono ke beech ki baatein bataye?",
+    "expected_section_numbers": [
+      "Section 128"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BSA_004",
+    "act_code": "BSA",
+    "style": "plain",
+    "question": "Before she died, the victim told the nurse who attacked her. Is what she said valid evidence?",
+    "expected_section_numbers": [
+      "Section 26"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BSA_005",
+    "act_code": "BSA",
+    "style": "plain",
+    "question": "In a court case, who has to prove the facts, me or the other side?",
+    "expected_section_numbers": [
+      "Section 104"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_BSA_006",
+    "act_code": "BSA",
+    "style": "hinglish",
+    "question": "Handwriting match karne ke liye expert ki raay court maanta hai kya?",
+    "expected_section_numbers": [
+      "Section 39"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_DPDP_001",
+    "act_code": "DPDP",
+    "style": "plain",
+    "question": "I agreed to let an app use my data. Can I take back my permission later?",
+    "expected_section_numbers": [
+      "Section 6"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_DPDP_002",
+    "act_code": "DPDP",
+    "style": "hinglish",
+    "question": "Company ko mera data use karne se pehle mujhe kya batana zaroori hai?",
+    "expected_section_numbers": [
+      "Section 5"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_DPDP_003",
+    "act_code": "DPDP",
+    "style": "plain",
+    "question": "I deleted my account. Does the company have to delete my personal data too?",
+    "expected_section_numbers": [
+      "Section 8",
+      "Section 12"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_DPDP_004",
+    "act_code": "DPDP",
+    "style": "plain",
+    "question": "Can a gaming app show targeted ads to my 14-year-old son?",
+    "expected_section_numbers": [
+      "Section 9"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_DPDP_005",
+    "act_code": "DPDP",
+    "style": "plain",
+    "question": "How big can the fine be if a company leaks its customers' data?",
+    "expected_section_numbers": [
+      "Section 33"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "PLAIN_DPDP_006",
+    "act_code": "DPDP",
+    "style": "hinglish",
+    "question": "Kya meri personal details India ke bahar kisi company ko bheji ja sakti hain?",
+    "expected_section_numbers": [
+      "Section 16"
+    ],
+    "REVIEWED": false
+  }
+]

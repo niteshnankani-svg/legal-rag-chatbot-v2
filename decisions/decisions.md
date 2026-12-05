@@ -331,19 +331,26 @@ Known miss: 1 link in BNSS 283.
 - **Side titles in Gazette pages:** detect the side column by character x-positions and crop it.
 
 
-D39 — Embedding model: bge-m3 (provisional), reranker: bge-reranker-v2-m3
-Tested on the 48 v1 retriever goldens (3 wrong labels fixed), all 1,979 chunks,
-script scripts/eval_embeddings.py, results reports/embedding_eval.json.
-              R@1    R@10   | with reranker: R@1  R@10
-  BM25        0.625  0.896  |                0.833 0.958
-  bge-m3      0.771  0.979  |                0.833 1.0
-  arctic-l-v2 0.792  0.979  |                0.833 1.0
-  gemma-300m  0.812  0.979  |                0.833 0.979
-  qwen3-0.6b  not measured: out of memory on M1 8 GB
-The three dense models differ by 1-2 questions of 48: a tie. The reranker
-lifts all to the same R@1, so it matters more than the embedding model.
-Chose bge-m3 on other grounds: MIT licence, same family as the reranker,
-100+ languages (Hindi/Hinglish users), built-in keyword scores for hybrid.
-Arctic is an equal second. Rejected Gemma: gated licence, missed BNSS_005 even
-after reranking. Chunks fit: longest 422 tokens (bge-m3), none over 512.
-Provisional: to be re-checked on plain-language questions.
+D39 — Embedding model: snowflake-arctic-embed-l-v2.0; reranker: bge-reranker-v2-m3
+Tested on 48 formal goldens (v1, 3 labels fixed) and 24 plain-language goldens
+(16 English, 8 Hinglish), all 1,979 chunks. scripts/eval_embeddings.py,
+reports/embedding_eval*.json.
+Formal: bge-m3, Arctic, EmbeddingGemma tie (R@10 0.979; reranked R@1 0.833).
+Plain, no rewrite: Arctic R@10 0.875 vs bge-m3 0.708, BM25 0.458; Hinglish
+0.75 vs 0.50. With the rewriter (D40) Arctic and bge-m3 tie exactly, so Arctic
+is chosen for the fallback path (LLM unavailable). Apache 2.0, multilingual.
+Rejected: Gemma (gated licence, missed BNSS_005 after rerank); Qwen3-0.6B (out
+of memory on M1 8 GB, not measured). Longest chunk 422 tokens: none over 512.
+
+D40 — Query rewriting with Claude Haiku (SearchPlan), original kept, no hard Act filter
+Claude returns {acts, legal_query, sub_queries} in the law's own words; any
+section number the user did not write is removed in code. Search runs with
+the user's words AND the rewrite (best score per chunk); the reranker reads
+both. The Acts are a hint only, not a filter.
+Measured (Arctic, reranked):  formal R@1 0.833 -> 0.854, R@10 1.0 -> 1.0
+                              plain  R@1 0.50  -> 0.875, R@10 0.833 -> 1.0
+Rejected: rewrite alone (formal R@1 fell to 0.81: paraphrase drops exact
+terms); hard Act filter (DPDP_009 excluded: question named "this Act", not
+DPDP); HyDE (invents legal text); multi-query x5 (cost, no need at 100%).
+Caveat: plain questions and rewrites both come from Claude models; re-test
+on questions from real users.
