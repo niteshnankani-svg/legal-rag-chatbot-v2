@@ -316,5 +316,16 @@ A section that fits 250 words is one chunk (898 of 1,103). A longer one is cut a
 **Rejected:** fixed windows / overlap (cut sections; D2); semantic chunking (the law marks its own boundaries); LLM/proposition chunking and PageIndex (paid, not repeatable, rewrites or drops the law); late chunking (little gain with headers).
 
 - **Chunking:** contextual chunks for search + full section sent to the LLM, vs contextual chunks only.
+
+
+D38 — Cross-references are read with rules, stored as section ids
+Each section gets cross_refs (["BNS-122", ...]), found by regex over its text.
+The Act is decided by what the text says: no law named → this Act; "that/the
+said Sanhita", "thereof" → the last law named before it; "following sections of
+X, namely" → X for the whole list. Links to other laws, to missing sections,
+to itself, and inside amending sections are dropped, not guessed.
+Rejected: LLM extraction (slow, can invent links, not repeatable);
+"no law named = this Act" alone (sent 240+ BNS links to BNSS).
+Known miss: 1 link in BNSS 283.
 - **Tables (BNSS First Schedule):** one chunk per row + stored as structured rows.
 - **Side titles in Gazette pages:** detect the side column by character x-positions and crop it.

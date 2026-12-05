@@ -106,6 +106,8 @@ class Block(BaseModel):
 class Section(BaseModel):
     """A section with its full address in the Act (Step 7)."""
     model_config = ConfigDict(extra="forbid", frozen=True)
+    # sections this one refers to, e.g. ["BNS-122"] (Step 9)
+    cross_refs: list[str] = []
 
     act: str
     number: str                      # "351", "4A"
