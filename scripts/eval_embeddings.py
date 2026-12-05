@@ -1,0 +1,274 @@
+"""Step 10a: compare embedding models, with and without a reranker, on the
+golden questions.
+
+What: build all 1,979 chunks from the four Acts, embed them with each model,
+      and for each golden question check whether the expected section comes
+      back in the top 1 / 5 / 10. Then let the reranker re-order each model's
+      top 30 and check again.
+Why: public leaderboards do not test Indian statutes; our own questions do.
+Run: uv run --group eval python scripts/eval_embeddings.py
+     uv run --group eval python scripts/eval_embeddings.py --models bm25 bge-m3
+Output: a table on screen and reports/embedding_eval.json.
+"""
+import argparse
+import gc
+import json
+import os
+import re
+import time
+from pathlib import Path
+
+import numpy as np
+
+from legal_rag.ingestion.chunk import chunk_rows, chunk_sections
+from legal_rag.ingestion.enrich import enrich
+from legal_rag.ingestion.parse_models import Chunk
+from legal_rag.ingestion.pipeline import load_act
+from legal_rag.ingestion.stitch import build_vocabulary, stitch_act, stitch_rows
+from legal_rag.ingestion.tree import build_tree
+
+PDFS = {
+    "BNS": Path("data/raw/bns_2023.pdf"),
+    "BNSS": Path("data/raw/bnss_2023.pdf"),
+    "BSA": Path("data/raw/bsa_2023.pdf"),
+    "DPDP": Path("data/raw/dpdp_2023_gazette.pdf"),
+}
+GOLDENS = Path("data/eval/retriever_goldens.json")
+CACHE = Path("data/eval/cache")
+REPORT = Path("reports/embedding_eval.json")
+
+# name -> Hugging Face model id ("bm25" and "openai-3-small" are handled apart)
+MODELS = {
+    "bm25": None,                                        # keyword baseline, no model
+    "bge-m3": "BAAI/bge-m3",
+    "qwen3-0.6b": "Qwen/Qwen3-Embedding-0.6B",
+    "embeddinggemma-300m": "google/embeddinggemma-300m",  # gated: accept licence on HF first
+    "arctic-l-v2": "Snowflake/snowflake-arctic-embed-l-v2.0",
+    "openai-3-small": "text-embedding-3-small",          # needs OPENAI_API_KEY
+}
+RERANKER = "BAAI/bge-reranker-v2-m3"
+RERANK_TOP = 30          # chunks the reranker re-orders per question
+MAX_TOKENS = 512         # what the reranker reads; chunks are sized for it (D37)
+KS = (1, 5, 10)
+NAMES_A_SECTION = re.compile(r"\bsections?\s+\d", re.IGNORECASE)   # question gives the number away
+
+
+def build_chunks() -> list[Chunk]:
+    """The same chunks Step 8 makes, for all four Acts."""
+    sections, rows = [], []
+    for act, path in PDFS.items():
+        elements, act_rows = load_act(path, act)
+        vocab = build_vocabulary([e.text for e in elements])
+        sections += build_tree(stitch_act(act, elements, vocab))
+        rows += stitch_rows(act_rows, vocab)
+    return chunk_sections(enrich(sections)) + chunk_rows(rows)
+
+
+def load_goldens() -> list[dict]:
+    """Each golden gets 'expected': {"BNS-322"} and 'names_section': True/False."""
+    goldens = json.loads(GOLDENS.read_text(encoding="utf-8"))
+    for g in goldens:
+        g["expected"] = {f"{g['act_code']}-{s.split()[-1]}" for s in g["expected_section_numbers"]}
+        g["names_section"] = bool(NAMES_A_SECTION.search(g["question"]))
+    return goldens
+
+
+def points_to(chunk: Chunk) -> set[str]:
+    """Sections a chunk stands for: its own section, plus the sections a
+    table row describes (a BNSS First Schedule row about BNS-103)."""
+    return {chunk.section_id, *chunk.refers_to} - {None}
+
+
+def ranked_sections(order: list[int], chunks: list[Chunk], limit: int = 10) -> list[set[str]]:
+    """Walk chunks best-first; each new section (or group, for a table row)
+    takes the next rank. Several chunks of one section count once."""
+    ranks: list[set[str]] = []
+    seen: set[str] = set()
+    for i in order:
+        ids = points_to(chunks[i])
+        if ids - seen:
+            ranks.append(ids)
+            seen |= ids
+        if len(ranks) == limit:
+            break
+    return ranks
+
+
+def score(goldens: list[dict], rankings: list[list[set[str]]]) -> dict:
+    """Recall@1/5/10 and MRR@10, overall, per Act, and with/without the
+    section number in the question."""
+    def metrics(pairs: list[tuple[dict, list[set[str]]]]) -> dict:
+        out = {}
+        firsts = []
+        for g, ranks in pairs:
+            hit = next((r for r, ids in enumerate(ranks, 1) if ids & g["expected"]), None)
+            firsts.append(hit)
+        for k in KS:
+            out[f"R@{k}"] = round(sum(1 for h in firsts if h and h <= k) / len(pairs), 3)
+        out["MRR"] = round(sum(1 / h for h in firsts if h) / len(pairs), 3)
+        out["n"] = len(pairs)
+        return out
+
+    pairs = list(zip(goldens, rankings, strict=True))
+    result = {"all": metrics(pairs)}
+    for act in PDFS:
+        result[act] = metrics([p for p in pairs if p[0]["act_code"] == act])
+    result["names_section"] = metrics([p for p in pairs if p[0]["names_section"]])
+    result["plain"] = metrics([p for p in pairs if not p[0]["names_section"]])
+    return result
+
+
+def free_memory() -> None:
+    """Give a finished model's memory back before the next one loads.
+    Without this, models pile up in memory, the Mac swaps to disk, and a
+    batch that took 2 seconds takes 4 minutes."""
+    gc.collect()
+    import torch
+
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()
+
+
+def embed_hf(model_id: str, chunks: list[Chunk], questions: list[str], name: str):
+    """Chunk and question vectors from a sentence-transformers model. Each
+    model's own query/document prompts are used (encode_query/encode_document).
+    Chunk vectors are cached, so a second run is fast."""
+    from sentence_transformers import SentenceTransformer
+
+    model = SentenceTransformer(model_id, trust_remote_code=True)
+    model.max_seq_length = MAX_TOKENS
+    lengths = [len(model.tokenizer(c.embed_text)["input_ids"]) for c in chunks]
+    cache = CACHE / f"{name}.npy"
+    if cache.exists() and np.load(cache).shape[0] == len(chunks):
+        docs = np.load(cache)
+    else:
+        docs = model.encode_document([c.embed_text for c in chunks], batch_size=8,
+                                     normalize_embeddings=True, show_progress_bar=True)
+        CACHE.mkdir(parents=True, exist_ok=True)
+        np.save(cache, docs)
+    queries = model.encode_query(questions, normalize_embeddings=True)
+    del model
+    free_memory()
+    over = sum(n > MAX_TOKENS for n in lengths)
+    return docs, queries, {"chunks_over_512_tokens": over, "longest_chunk_tokens": max(lengths)}
+
+
+def embed_openai(model_id: str, chunks: list[Chunk], questions: list[str], name: str):
+    from openai import OpenAI
+
+    client = OpenAI()
+
+    def encode(texts: list[str]) -> np.ndarray:
+        vectors = []
+        for start in range(0, len(texts), 100):
+            reply = client.embeddings.create(model=model_id, input=texts[start:start + 100])
+            vectors += [d.embedding for d in reply.data]
+        return np.array(vectors)       # OpenAI vectors are already length 1
+
+    cache = CACHE / f"{name}.npy"
+    if cache.exists() and np.load(cache).shape[0] == len(chunks):
+        docs = np.load(cache)
+    else:
+        docs = encode([c.embed_text for c in chunks])
+        CACHE.mkdir(parents=True, exist_ok=True)
+        np.save(cache, docs)
+    return docs, encode(questions), {}
+
+
+def bm25_orders(chunks: list[Chunk], questions: list[str]) -> list[list[int]]:
+    """Keyword baseline: no meaning, only shared words."""
+    from rank_bm25 import BM25Okapi
+
+    def tokens(text: str) -> list[str]:
+        return re.findall(r"[a-z0-9]+", text.lower())
+
+    bm25 = BM25Okapi([tokens(c.embed_text) for c in chunks])
+    return [list(np.argsort(-bm25.get_scores(tokens(q)))) for q in questions]
+
+
+def rerank_orders(reranker, chunks: list[Chunk], questions: list[str],
+                  orders: list[list[int]]) -> list[list[int]]:
+    """Re-order each question's top RERANK_TOP chunks with the cross-encoder,
+    which reads question and chunk together."""
+    new_orders = []
+    for q, order in zip(questions, orders, strict=True):
+        top = order[:RERANK_TOP]
+        scores = reranker.predict([(q, chunks[i].embed_text) for i in top])
+        new_orders.append([top[j] for j in np.argsort(-scores)] + order[RERANK_TOP:])
+    return new_orders
+
+
+def misses(goldens: list[dict], rankings: list[list[set[str]]], chunks_k: int = 10) -> list[dict]:
+    """Questions whose expected section is not in the top 10: what came instead."""
+    out = []
+    for g, ranks in zip(goldens, rankings, strict=True):
+        if not any(ids & g["expected"] for ids in ranks[:chunks_k]):
+            out.append({"id": g["id"], "expected": sorted(g["expected"]),
+                        "got_top3": [sorted(ids) for ids in ranks[:3]]})
+    return out
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--models", nargs="+", default=list(MODELS), choices=list(MODELS))
+    parser.add_argument("--no-rerank", action="store_true")
+    args = parser.parse_args()
+
+    print("Building chunks from the four Acts (about 2 minutes) ...")
+    chunks = build_chunks()
+    goldens = load_goldens()
+    questions = [g["question"] for g in goldens]
+    print(f"{len(chunks)} chunks, {len(goldens)} questions")
+
+    # Phase 1: each model retrieves, one at a time, and is freed before the next
+    orders_by_model: dict[str, list[list[int]]] = {}
+    report: dict = {}
+    for name in args.models:
+        print(f"\n=== {name} ===")
+        started = time.time()
+        try:
+            if name == "bm25":
+                orders, info = bm25_orders(chunks, questions), {}
+            else:
+                if name.startswith("openai") and not os.environ.get("OPENAI_API_KEY"):
+                    print("skipped: OPENAI_API_KEY is not set")
+                    continue
+                embed = embed_openai if name.startswith("openai") else embed_hf
+                docs, queries, info = embed(MODELS[name], chunks, questions, name)
+                orders = [list(np.argsort(-(docs @ q))) for q in queries]
+        except Exception as error:  # noqa: BLE001 - one model failing (gated, no key, no memory) must not stop the others
+            print(f"skipped: {type(error).__name__}: {error}")
+            free_memory()
+            continue
+        info["seconds"] = round(time.time() - started)
+        plain = [ranked_sections(o, chunks) for o in orders]
+        report[name] = {"info": info, "embedding": score(goldens, plain), "misses": misses(goldens, plain)}
+        orders_by_model[name] = orders
+
+    # Phase 2: the reranker loads only now, when no embedding model is in memory
+    if not args.no_rerank and orders_by_model:
+        from sentence_transformers import CrossEncoder
+
+        print("\n=== reranker ===")
+        reranker = CrossEncoder(RERANKER, max_length=MAX_TOKENS)
+        for name, orders in orders_by_model.items():
+            reranked = [ranked_sections(o, chunks)
+                        for o in rerank_orders(reranker, chunks, questions, orders)]
+            report[name]["reranked"] = score(goldens, reranked)
+            report[name]["misses_reranked"] = misses(goldens, reranked)
+
+    report = (json.loads(REPORT.read_text()) if REPORT.exists() else {}) | report   # keep earlier runs
+    print("\n" + f"{'model':<22}{'R@1':>6}{'R@5':>6}{'R@10':>6}{'MRR':>6}   |  reranked:"
+          f"{'R@1':>6}{'R@5':>6}{'R@10':>6}{'MRR':>6}")
+    for name, entry in report.items():
+        e = entry["embedding"]["all"]
+        r = entry.get("reranked", {}).get("all", {})
+        print(f"{name:<22}" + "".join(f"{e[m]:>6}" for m in ("R@1", "R@5", "R@10", "MRR"))
+              + "   |           " + "".join(f"{r.get(m, '-'):>6}" for m in ("R@1", "R@5", "R@10", "MRR")))
+    REPORT.parent.mkdir(exist_ok=True)
+    REPORT.write_text(json.dumps(report, indent=2))
+    print(f"\nFull report (per Act, misses, chunk token lengths): {REPORT}")
+
+
+if __name__ == "__main__":
+    main()

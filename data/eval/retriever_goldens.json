@@ -1,0 +1,438 @@
+[
+  {
+    "id": "BNS_001",
+    "act_code": "BNS",
+    "question": "What is the punishment for fraudulently executing a property transfer deed that contains a false statement about the consideration amount?",
+    "expected_section_numbers": [
+      "Section 322"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNS_002",
+    "act_code": "BNS",
+    "question": "What is the punishment for possessing a forged court record or Aadhaar Card with the intention to use it fraudulently as genuine?",
+    "expected_section_numbers": [
+      "Section 339"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNS_003",
+    "act_code": "BNS",
+    "question": "What is the minimum and maximum punishment for committing petty organised crime under Indian law?",
+    "expected_section_numbers": [
+      "Section 112"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "BNS_004",
+    "act_code": "BNS",
+    "question": "If I instigate someone to commit burglary but they end up committing murder during the burglary, am I liable for the murder?",
+    "expected_section_numbers": [
+      "Section 51"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "BNS_005",
+    "act_code": "BNS",
+    "question": "What is the punishment for a public servant who negligently allows a State prisoner or prisoner of war to escape from custody?",
+    "expected_section_numbers": [
+      "Section 157"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNS_006",
+    "act_code": "BNS",
+    "question": "What is the punishment for assault or use of criminal force when there is no grave and sudden provocation?",
+    "expected_section_numbers": [
+      "Section 131"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNS_007",
+    "act_code": "BNS",
+    "question": "What is the punishment for a public servant who intentionally fails to apprehend a person they are legally bound to apprehend in cases not covered by sections 259, 260, or 261?",
+    "expected_section_numbers": [
+      "Section 264"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNS_008",
+    "act_code": "BNS",
+    "question": "What is the punishment for counterfeiting a property mark used by a public servant?",
+    "expected_section_numbers": [
+      "Section 347"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNS_009",
+    "act_code": "BNS",
+    "question": "If a person acts in accordance with a court order that was passed without proper jurisdiction, can they be held liable for an offence?",
+    "expected_section_numbers": [
+      "Section 16"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNS_010",
+    "act_code": "BNS",
+    "question": "What is the definition of extortion under Indian law and what are the punishments for committing extortion by putting someone in fear of death or grievous hurt?",
+    "expected_section_numbers": [
+      "Section 308"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "BNS_011",
+    "act_code": "BNS",
+    "question": "What is the punishment for receiving property that was taken during a depredation on territories of a foreign State at peace with India?",
+    "expected_section_numbers": [
+      "Section 155"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNS_012",
+    "act_code": "BNS",
+    "question": "Can a woman's consent to a miscarriage procedure protect a doctor from criminal liability under the Bharatiya Nyaya Sanhita?",
+    "expected_section_numbers": [
+      "Section 29"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNSS_001",
+    "act_code": "BNSS",
+    "question": "Can a trial proceed against an accused who has absconded and been declared a proclaimed offender, and what conditions must be met before commencing such trial?",
+    "expected_section_numbers": [
+      "Section 355",
+      "Section 356"
+    ],
+    "REVIEWED": true,
+    "fix_note": "v1 label was 355 only; proclaimed-offender trial is 356"
+  },
+  {
+    "id": "BNSS_002",
+    "act_code": "BNSS",
+    "question": "Can a police officer offer inducements or make threats to obtain a statement during an investigation?",
+    "expected_section_numbers": [
+      "Section 182"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "BNSS_003",
+    "act_code": "BNSS",
+    "question": "What must the Court do after receiving the High Court's decision on a referred question of law?",
+    "expected_section_numbers": [
+      "Section 437"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNSS_004",
+    "act_code": "BNSS",
+    "question": "Can a State Government decide where a person sentenced to imprisonment under the Sanhita should be confined?",
+    "expected_section_numbers": [
+      "Section 457"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNSS_005",
+    "act_code": "BNSS",
+    "question": "Can a Court take cognizance of a defamation offence under section 356 of the Bharatiya Nyaya Sanhita, 2023 against a Governor without any sanction, and what is the time limit for filing such complaint?",
+    "expected_section_numbers": [
+      "Section 221"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNSS_006",
+    "act_code": "BNSS",
+    "question": "Can a High Court convert an acquittal into a conviction while exercising its powers of revision?",
+    "expected_section_numbers": [
+      "Section 442"
+    ],
+    "REVIEWED": true,
+    "fix_note": "v1 label was 440 (Sessions Judge); question asks about the High Court"
+  },
+  {
+    "id": "BNSS_007",
+    "act_code": "BNSS",
+    "question": "What happens after the prosecution evidence is completed and the accused is not acquitted under section 255?",
+    "expected_section_numbers": [
+      "Section 256"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNSS_008",
+    "act_code": "BNSS",
+    "question": "What are the two methods available to a Court for recovering a fine when an offender has been sentenced to pay a fine but has not made the payment?",
+    "expected_section_numbers": [
+      "Section 461"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "BNSS_009",
+    "act_code": "BNSS",
+    "question": "Under what circumstances can an Appellate Court dismiss an appeal summarily under Section 425, and what is required when a Court of Session or Chief Judicial Magistrate does so?",
+    "expected_section_numbers": [
+      "Section 425"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNSS_010",
+    "act_code": "BNSS",
+    "question": "What are the appellate remedies available against orders passed under Section 491, and which courts have jurisdiction to hear such appeals?",
+    "expected_section_numbers": [
+      "Section 495"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNSS_011",
+    "act_code": "BNSS",
+    "question": "What procedure must the Court of Session follow when it receives a High Court order confirming a death sentence?",
+    "expected_section_numbers": [
+      "Section 454"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BNSS_012",
+    "act_code": "BNSS",
+    "question": "Can a police officer investigate a cognizable case without obtaining a Magistrate's order?",
+    "expected_section_numbers": [
+      "Section 175"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BSA_001",
+    "act_code": "BSA",
+    "question": "What are the three types of examination that a witness undergoes during testimony, and in what order do they occur?",
+    "expected_section_numbers": [
+      "Section 142"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BSA_002",
+    "act_code": "BSA",
+    "question": "In a legal matter involving the interpretation of customary practices of a specific tribal community, whose opinion would be considered relevant evidence under the Indian Evidence Act?",
+    "expected_section_numbers": [
+      "Section 43"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "BSA_003",
+    "act_code": "BSA",
+    "question": "Can an admission made by a party in a legal proceeding be treated as conclusive proof of the facts admitted?",
+    "expected_section_numbers": [
+      "Section 25"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BSA_004",
+    "act_code": "BSA",
+    "question": "Can a court order a new trial solely because evidence was improperly admitted or rejected during the original trial?",
+    "expected_section_numbers": [
+      "Section 169"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BSA_005",
+    "act_code": "BSA",
+    "question": "Are electronic or digital versions of law books published by a foreign government admissible as evidence when a court needs to determine the law of that country?",
+    "expected_section_numbers": [
+      "Section 32"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BSA_006",
+    "act_code": "BSA",
+    "question": "If I summon a person to produce a document in court, can the opposing party cross-examine them just because they produced the document?",
+    "expected_section_numbers": [
+      "Section 144"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "BSA_007",
+    "act_code": "BSA",
+    "question": "Can a tenant deny that their landlord had title to the property at the beginning of the tenancy?",
+    "expected_section_numbers": [
+      "Section 122"
+    ],
+    "REVIEWED": false,
+    "fix_note": "v1 label was 121 (estoppel in general); tenant estoppel is 122"
+  },
+  {
+    "id": "BSA_008",
+    "act_code": "BSA",
+    "question": "What presumptions does the court make regarding secure electronic records and secure electronic signatures in legal proceedings?",
+    "expected_section_numbers": [
+      "Section 86"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "BSA_009",
+    "act_code": "BSA",
+    "question": "If a party refuses to produce a document after receiving notice to produce it during trial, can they later use that document as evidence?",
+    "expected_section_numbers": [
+      "Section 167"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "BSA_010",
+    "act_code": "BSA",
+    "question": "If I serve notice on the opposing party to produce a document, and they produce it for my inspection, am I obligated to present it as evidence in court?",
+    "expected_section_numbers": [
+      "Section 166"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BSA_011",
+    "act_code": "BSA",
+    "question": "Can evidence of the accused's good character be presented in criminal proceedings?",
+    "expected_section_numbers": [
+      "Section 47"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "BSA_012",
+    "act_code": "BSA",
+    "question": "Can a court compel me to disclose confidential communications I had with my lawyer during case preparation?",
+    "expected_section_numbers": [
+      "Section 134"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "DPDP_001",
+    "act_code": "DPDP",
+    "question": "What are the prohibited data processing activities when dealing with children's personal data under the Digital Personal Data Protection Act?",
+    "expected_section_numbers": [
+      "Section 9"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "DPDP_002",
+    "act_code": "DPDP",
+    "question": "What must a Data Principal do before approaching the Board with a grievance against a Data Fiduciary?",
+    "expected_section_numbers": [
+      "Section 13"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "DPDP_003",
+    "act_code": "DPDP",
+    "question": "Does the Digital Personal Data Protection Act apply when personal data is processed outside India for offering services to Indian users?",
+    "expected_section_numbers": [
+      "Section 3"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "DPDP_004",
+    "act_code": "DPDP",
+    "question": "What rights does a Data Principal have regarding correction and erasure of their personal data under the Digital Personal Data Protection Act?",
+    "expected_section_numbers": [
+      "Section 12"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "DPDP_005",
+    "act_code": "DPDP",
+    "question": "What are the obligations of a Data Fiduciary when a personal data breach occurs?",
+    "expected_section_numbers": [
+      "Section 8"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "DPDP_006",
+    "act_code": "DPDP",
+    "question": "What power does the Central Government have under Section 40 regarding rule-making for the Act?",
+    "expected_section_numbers": [
+      "Section 40"
+    ],
+    "REVIEWED": false
+  },
+  {
+    "id": "DPDP_007",
+    "act_code": "DPDP",
+    "question": "What are the mandatory appointments a Significant Data Fiduciary must make under the Act?",
+    "expected_section_numbers": [
+      "Section 10"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "DPDP_008",
+    "act_code": "DPDP",
+    "question": "What factors must the Board consider when determining the amount of monetary penalty to impose for breach of the Act?",
+    "expected_section_numbers": [
+      "Section 33"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "DPDP_009",
+    "act_code": "DPDP",
+    "question": "What is the legal status of Board members and officers under the Indian Penal Code when they act under this Act?",
+    "expected_section_numbers": [
+      "Section 25"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "DPDP_010",
+    "act_code": "DPDP",
+    "question": "What happens if there is a conflict between the provisions of this Act and provisions of another law that is currently in force?",
+    "expected_section_numbers": [
+      "Section 38"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "DPDP_011",
+    "act_code": "DPDP",
+    "question": "What information can a Data Principal request from a Data Fiduciary about their personal data processing?",
+    "expected_section_numbers": [
+      "Section 11"
+    ],
+    "REVIEWED": true
+  },
+  {
+    "id": "DPDP_012",
+    "act_code": "DPDP",
+    "question": "What are the grounds on which a Chairperson or Member of the Board can be disqualified from their position?",
+    "expected_section_numbers": [
+      "Section 21"
+    ],
+    "REVIEWED": true
+  }
+]

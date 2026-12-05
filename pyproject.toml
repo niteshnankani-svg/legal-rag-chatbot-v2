@@ -26,3 +26,8 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+eval = [
+    "openai>=3.64.0",
+    "rank-bm25>=0.2.2",
+    "sentence-transformers>=5",
+]

@@ -329,3 +329,21 @@ Rejected: LLM extraction (slow, can invent links, not repeatable);
 Known miss: 1 link in BNSS 283.
 - **Tables (BNSS First Schedule):** one chunk per row + stored as structured rows.
 - **Side titles in Gazette pages:** detect the side column by character x-positions and crop it.
+
+
+D39 — Embedding model: bge-m3 (provisional), reranker: bge-reranker-v2-m3
+Tested on the 48 v1 retriever goldens (3 wrong labels fixed), all 1,979 chunks,
+script scripts/eval_embeddings.py, results reports/embedding_eval.json.
+              R@1    R@10   | with reranker: R@1  R@10
+  BM25        0.625  0.896  |                0.833 0.958
+  bge-m3      0.771  0.979  |                0.833 1.0
+  arctic-l-v2 0.792  0.979  |                0.833 1.0
+  gemma-300m  0.812  0.979  |                0.833 0.979
+  qwen3-0.6b  not measured: out of memory on M1 8 GB
+The three dense models differ by 1-2 questions of 48: a tie. The reranker
+lifts all to the same R@1, so it matters more than the embedding model.
+Chose bge-m3 on other grounds: MIT licence, same family as the reranker,
+100+ languages (Hindi/Hinglish users), built-in keyword scores for hybrid.
+Arctic is an equal second. Rejected Gemma: gated licence, missed BNSS_005 even
+after reranking. Chunks fit: longest 422 tokens (bge-m3), none over 512.
+Provisional: to be re-checked on plain-language questions.
