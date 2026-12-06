@@ -25,19 +25,9 @@ from pathlib import Path
 
 import numpy as np
 
-from legal_rag.ingestion.chunk import chunk_rows, chunk_sections
-from legal_rag.ingestion.enrich import enrich
+from legal_rag.ingestion.build import PDFS, build_all
 from legal_rag.ingestion.parse_models import Chunk
-from legal_rag.ingestion.pipeline import load_act
-from legal_rag.ingestion.stitch import build_vocabulary, stitch_act, stitch_rows
-from legal_rag.ingestion.tree import build_tree
 
-PDFS = {
-    "BNS": Path("data/raw/bns_2023.pdf"),
-    "BNSS": Path("data/raw/bnss_2023.pdf"),
-    "BSA": Path("data/raw/bsa_2023.pdf"),
-    "DPDP": Path("data/raw/dpdp_2023_gazette.pdf"),
-}
 GOLDENS = Path("data/eval/retriever_goldens.json")
 CACHE = Path("data/eval/cache")
 REPORT = Path("reports/embedding_eval.json")
@@ -59,14 +49,8 @@ NAMES_A_SECTION = re.compile(r"\bsections?\s+\d", re.IGNORECASE)   # question gi
 
 
 def build_chunks() -> list[Chunk]:
-    """The same chunks Step 8 makes, for all four Acts."""
-    sections, rows = [], []
-    for act, path in PDFS.items():
-        elements, act_rows = load_act(path, act)
-        vocab = build_vocabulary([e.text for e in elements])
-        sections += build_tree(stitch_act(act, elements, vocab))
-        rows += stitch_rows(act_rows, vocab)
-    return chunk_sections(enrich(sections)) + chunk_rows(rows)
+    """The same chunks Step 8 makes, for all four Acts (shared with the loader)."""
+    return build_all()[1]
 
 
 def load_goldens(path: Path) -> list[dict]:

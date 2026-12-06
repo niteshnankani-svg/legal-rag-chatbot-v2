@@ -354,3 +354,40 @@ terms); hard Act filter (DPDP_009 excluded: question named "this Act", not
 DPDP); HyDE (invents legal text); multi-query x5 (cost, no need at 100%).
 Caveat: plain questions and rewrites both come from Claude models; re-test
 on questions from real users.
+D41 — Storage: Postgres 17 + pgvector, 3 tables (db/schema.sql)
+Local: pgvector/pgvector:pg17 in Docker via Colima (docker-compose.yml);
+cloud: Supabase (Mumbai, RLS on), same schema; only DATABASE_URL differs (.env).
+Tables: ingest_runs (model per load, so vectors never mix), sections (full
+text + cross_refs text[] for one-hop links), chunks (vector(1024) + generated
+tsvector for keyword search, run_id ON DELETE CASCADE).
+No vector index: 1,979 rows, exact cosine scan takes ms; HNSW past ~50k rows.
+Rejected: FAISS (no metadata, filters or keyword search); separate vector or
+graph DB (extra service); one big table (section text repeated per chunk);
+Docker Desktop (Colima is lighter on an 8 GB Mac).
+
+D42 — Memory: short-term only
+messages + conversations tables; last 6 messages verbatim + a Haiku summary
+of older turns, used by the rewriter (follow-ups) and the answer step.
+No long-term memory in v2 (no accounts; DPDP risk). Later, only user-set
+preferences, never case details. Logs: query_logs, 90 days, PII masked.
+v3 idea: law-firm agent with MCP tools (search_law, get_case, search_documents),
+permission-aware and DPDP-compliant; search_law is built as a clean function now.
+
+D43 — Caching: four layers, exact-match only
+Embedding (chunks.content_hash: only new/changed text is re-embedded),
+rewrite (first questions, 30 days), Anthropic prompt caching (system prompt),
+answer (exact first question + run_id, 7 days; cleared on reload).
+Rejected: semantic answer cache (near-identical questions can need opposite
+legal answers), Redis (extra service), LangGraph checkpointer (for the v3 agent).
+
+
+D44 — Search inside Postgres: hybrid with keyword on the rewrite only
+pgvector cosine matches the numpy eval exactly (vector R@10 0.979 formal, 0.875 plain).
+Keyword: Postgres ts_rank (not ts_rank_cd), any-word query; R@10 0.938 / 0.417.
+Chosen: vector lists for own words + rewrite, keyword list for the rewrite only,
+fused by RRF (k=60). R@10 formal 0.979, plain 1.0; only BNSS_005 missed (the
+reranker recovers it). Fallback without a rewrite: vector only (hybrid on raw
+words was worse than vector: plain R@1 0.333 vs 0.542).
+Speed: Docker 56 ms; Supabase ~340 ms per query trip (to be cut by sending all
+searches in one SQL query).
+
