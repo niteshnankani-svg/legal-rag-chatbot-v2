@@ -103,7 +103,7 @@ def main() -> None:
                 for i, q in enumerate(questions):
                     started = time.perf_counter()
                     if mode == "vector":
-                        hits = vector_search(conn, vectors[q])
+                        hits = hybrid_search(conn, [vectors[q]], [q])
                     elif mode == "keyword":
                         hits = keyword_search(conn, q)
                     elif mode == "hybrid":

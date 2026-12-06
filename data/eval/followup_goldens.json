@@ -1,0 +1,10 @@
+[
+  {"id": "FOLLOW_001", "act_code": "BNS", "turns": ["What is the punishment for cheating?", "Is it bailable?"],
+   "expected_section_numbers": ["Section 318"], "REVIEWED": false},
+  {"id": "FOLLOW_002", "act_code": "BNS", "turns": ["What is the punishment for murder?", "And what if the person only tried to kill and failed?"],
+   "expected_section_numbers": ["Section 109"], "REVIEWED": false},
+  {"id": "FOLLOW_003", "act_code": "BNS", "turns": ["Someone stole my phone from my bag on the street. What offence is this?", "What if it was stolen from inside my house?"],
+   "expected_section_numbers": ["Section 305"], "REVIEWED": false},
+  {"id": "FOLLOW_004", "act_code": "BNSS", "turns": ["Police bina warrant ke arrest kar sakti hai kya?", "Aur agar mujhe arrest hone ka dar hai toh kya karu?"],
+   "expected_section_numbers": ["Section 482"], "REVIEWED": false}
+]

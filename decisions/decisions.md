@@ -391,3 +391,37 @@ words was worse than vector: plain R@1 0.333 vs 0.542).
 Speed: Docker 56 ms; Supabase ~340 ms per query trip (to be cut by sending all
 searches in one SQL query).
 
+
+
+D45 — HNSW vector index after all (revises D41)
+Supabase free tier: exact scan of 1,979 vectors took 712 ms (EXPLAIN ANALYZE);
+with HNSW (vector_cosine_ops) 20 ms. Accuracy unchanged on all 72 goldens.
+hnsw.ef_search set to 100 per connection: the default 40 would cap results
+below our LIMIT 50. Search medians: Docker 9 ms vector / 50 ms hybrid+rewrite;
+Supabase 184 / 689 ms (remaining: one network trip + keyword scoring on a small
+CPU). Stopped optimizing: answer generation will take seconds.
+Lesson: "no index below 50k rows" held on the Mac but not on a small cloud CPU.
+
+
+D46 — Keep the reranker (bge-reranker-v2-m3, float16), made cheaper
+M1 8 GB timing per new question: rewrite ~2 s, embed 0.6 s, SQL 0.1 s, rerank
+60 pairs ~10 s (memory-bound). Kept: it lifts R@1 (~0.72 -> ~0.85).
+To cut cost: rerank top 20 chunks against the legal query only (20 pairs);
+search-result cache for repeated questions. Both to be re-checked on the 72
+goldens. Models load in float16 (half the memory).
+D47 — Answer step, Schedule rows, guardrails (Steps 12-15)
+Answer: Claude Sonnet writes from the given sources only (system prompt, 8 rules);
+every citation is checked in code ([BNS-318], [BNS-318(1)], lists, row ids like
+[BNSS-FIRST-383]); a made-up citation triggers one rewrite, then a visible note.
+Short answers (~150-250 words, cap 1,500 tokens): first run had 12/76 cut off.
+Schedule table rows (bailable, cognizable, court, DPDP penalties) are given as
+their own sources (up to 3): turning a row into its section lost "Bailable".
+Memory: last 6 messages; caches for first questions only; logs with PII masked.
+Guardrails: 1 intent (legal/greeting/out_of_scope/attack) from the same rewrite
+call, non-legal gets a fixed reply with no search or answer call; 2 prompt rule
+against injected instructions; 3 citation retry; 4 best reranker score logged,
+"not found" cut-off to be set from eval data; 5 rate limit 20/min per user.
+Rejected: keyword blocklists (would block "murder", "rape"); a separate safety
+model per question (extra call). First end-to-end run: found 100%, cited 98-100%,
+0 made-up citations in 76 answers. Prompt caching is on but inactive (~570-token
+prompt is below the ~1,024-token minimum).

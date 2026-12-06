@@ -1,0 +1,16 @@
+{
+    "files.watcherExclude": {
+        "**/.venv/**": true,
+        "**/data/**": true
+    },
+    "python.analysis.exclude": [
+        "**/.venv",
+        "**/data"
+    ],
+    "search.exclude": {
+        "**/.venv": true,
+        "**/data": true
+    }
+}{
+    "python.terminal.useEnvFile": true
+}

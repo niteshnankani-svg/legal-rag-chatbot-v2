@@ -1,0 +1,17 @@
+# Local Postgres with the pgvector extension, for Legal RAG v2.
+# Start: docker compose up -d     Stop: docker compose down
+services:
+  db:
+    image: pgvector/pgvector:pg17 # official Postgres 17 + pgvector
+    container_name: legal-rag-db
+    environment:
+      POSTGRES_USER: legal
+      POSTGRES_PASSWORD: legal # local only; real secrets go in .env later
+      POSTGRES_DB: legal_rag
+    ports:
+      - "5432:5432" # your Mac reaches it at localhost:5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data # data survives restarts
+
+volumes:
+  pgdata:

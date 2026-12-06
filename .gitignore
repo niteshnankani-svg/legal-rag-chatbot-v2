@@ -1,3 +1,6 @@
 data/raw/
 __pycache__/
 data/eval/cache/
+
+# secrets
+.env
