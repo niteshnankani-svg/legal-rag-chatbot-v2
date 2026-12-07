@@ -425,3 +425,19 @@ Rejected: keyword blocklists (would block "murder", "rape"); a separate safety
 model per question (extra call). First end-to-end run: found 100%, cited 98-100%,
 0 made-up citations in 76 answers. Prompt caching is on but inactive (~570-token
 prompt is below the ~1,024-token minimum).
+D48 — Load-test findings (Locust, M1 8 GB, local Docker DB)
+Tool: Locust (tests/load/locustfile.py), random questions from the 72 goldens,
+caches emptied first (repeating 3 questions measured only the answer cache:
+17 answers, all under 0.2 s). Per-step times read from query_logs.
+1 user, models warm: 12.1 s (rewrite 2.7, embed 0.5, search 0.1, rerank 4.2,
+answer 4.5). 1 user, first question after ~2 h idle: 40.9 s (embed 11.7,
+rerank 19.8): macOS had moved the models out of RAM, so they reloaded from disk.
+2 users at once: 30-39 s each (embed 9-12, rerank 5-21): requests queue behind
+the single model lock (Locked in models.py), plus memory pressure.
+Claude steps stayed steady (rewrite ~2 s, answer 4-7 s) in every run.
+Lesson: on this Mac our own models, not Claude, are the bottleneck under load;
+the "mostly waiting on the LLM" estimate holds only on a GPU server.
+Fixes (planned, not done): warm-up at API start; a model service that
+batches embed/rerank requests, or a GPU, instead of one locked copy; more API
+copies behind a load balancer; per-user rate limit; release the DB connection
+before the Claude call. Re-test after each fix. Reports: reports/load/.
