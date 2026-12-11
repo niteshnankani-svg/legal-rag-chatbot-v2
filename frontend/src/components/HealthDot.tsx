@@ -12,9 +12,9 @@ const LABEL: Record<HealthState, string> = {
 };
 
 const DOT: Record<HealthState, string> = {
-  checking: "bg-amber-500",
-  online: "bg-emerald-600",
-  offline: "bg-slate-400",
+  checking: "bg-amber-400",
+  online: "bg-emerald-400",
+  offline: "bg-rose-400",
 };
 
 export function HealthDot() {
@@ -50,10 +50,13 @@ export function HealthDot() {
   }, []);
 
   return (
-    <p className="inline-flex items-center gap-2 text-sm font-medium text-slate-700" role="status">
+    <p
+      className="inline-flex items-center gap-2 rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-slate-100 ring-1 ring-white/15"
+      role="status"
+    >
       <span className={`size-2.5 rounded-full ${DOT[state]}`} aria-hidden="true" />
       <span className="sr-only">API status: </span>
-      {LABEL[state]}
+      <span className="max-[430px]:sr-only">{LABEL[state]}</span>
     </p>
   );
 }

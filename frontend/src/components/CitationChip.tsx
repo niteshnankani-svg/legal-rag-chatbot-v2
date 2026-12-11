@@ -8,10 +8,10 @@ export function CitationChip({ label, active, onSelect }: CitationChipProps) {
   return (
     <button
       type="button"
-      className={`mx-0.5 inline-flex min-h-7 items-center rounded-full px-2 py-0.5 align-baseline text-sm font-semibold leading-none ${
+      className={`mx-0.5 inline-flex min-h-7 cursor-pointer items-center rounded-full px-2.5 py-0.5 align-baseline text-[0.8125rem] font-semibold leading-none transition-colors ${
         active
-          ? "bg-[#1e3a8a] text-white"
-          : "bg-blue-50 text-[#1e3a8a] ring-1 ring-blue-200 hover:bg-blue-100"
+          ? "bg-brand text-white ring-2 ring-saffron ring-offset-1"
+          : "bg-indigo-50 text-brand ring-1 ring-indigo-200 hover:bg-indigo-100 hover:ring-brand"
       }`}
       aria-pressed={active}
       aria-label={`Citation ${label}. Show this source.`}

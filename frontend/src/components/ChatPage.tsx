@@ -9,8 +9,10 @@ import {
   useChatStore,
   type ChatMessage,
 } from "@/lib/chat";
+import { AccountMenu } from "@/components/AccountMenu";
 import { Composer } from "@/components/Composer";
 import { HealthDot } from "@/components/HealthDot";
+import { PlusIcon, ScaleIcon } from "@/components/Icons";
 import { MessageList } from "@/components/MessageList";
 import { SignIn } from "@/components/SignIn";
 import { LOGIN_ON, signOut, useSession } from "@/lib/auth";
@@ -28,10 +30,16 @@ export function ChatPage() {
   const [liveMessage, setLiveMessage] = useState("");
   const [step, setStep] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const requestRef = useRef(0);
 
   useEffect(() => {
     if (!chat.ready) return;
+    if (chat.messages.length === 0 && !waiting) {
+      // The welcome screen starts at its top, not at the bottom.
+      mainRef.current?.scrollTo({ top: 0 });
+      return;
+    }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     bottomRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
   }, [chat.ready, chat.messages, waiting]);
@@ -112,45 +120,62 @@ export function ChatPage() {
   }
 
   if (LOGIN_ON && !auth.ready) {
-    return <p className="p-6 text-slate-600">Loading...</p>;
+    return (
+      <div className="flex h-dvh items-center justify-center gap-3 bg-paper text-slate-700">
+        <span className="flex size-10 items-center justify-center rounded-xl bg-navy text-saffron-light">
+          <ScaleIcon className="size-5" />
+        </span>
+        <p>Loading...</p>
+      </div>
+    );
   }
   if (LOGIN_ON && !auth.session) return <SignIn />;
 
   return (
-    <div className="flex h-dvh flex-col bg-[#f4f7fb] text-slate-900">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 px-4 py-3">
-          <h1 className="min-w-0 flex-1 basis-full text-base font-semibold leading-snug text-slate-900 sm:basis-auto sm:text-lg">
-            Legal RAG — Indian Criminal Law & Data Protection
+    <div className="flex h-dvh flex-col bg-paper text-slate-900">
+      <header className="on-dark sticky top-0 z-20 bg-navy text-white">
+        <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-2">
+          <span
+            aria-hidden="true"
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-saffron-light ring-1 ring-white/15"
+          >
+            <ScaleIcon className="size-5" />
+          </span>
+          <h1 className="min-w-0 flex-1 leading-tight">
+            <span className="block font-serif text-xl font-semibold tracking-tight">
+              Legal RAG
+            </span>
+            <span className="block text-xs text-slate-300 max-sm:sr-only">
+              <span className="sr-only">— </span>Indian Criminal Law &amp; Data Protection
+            </span>
           </h1>
-          <div className="ml-auto flex items-center gap-3">
-            <HealthDot />
-            <button
-              type="button"
-              className="inline-flex min-h-11 items-center justify-center rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-[#1e3a8a] hover:bg-slate-50"
-              onClick={startNewConversation}
-            >
-              New conversation
-            </button>
-            {LOGIN_ON ? (
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
-                onClick={() => {
-                  startNewConversation();
-                  void signOut();
-                }}
-              >
-                Sign out
-              </button>
-            ) : null}
-          </div>
+          <HealthDot />
+          <button
+            type="button"
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/25 px-3 text-sm font-semibold text-white hover:bg-white/10"
+            onClick={startNewConversation}
+          >
+            <PlusIcon className="size-4" />
+            <span className="max-sm:sr-only">New conversation</span>
+          </button>
+          {LOGIN_ON ? (
+            <AccountMenu
+              session={auth.session}
+              onSignOut={() => {
+                startNewConversation();
+                void signOut();
+              }}
+            />
+          ) : null}
         </div>
-        <div className="h-1 bg-[#1e3a8a]" aria-hidden="true" />
+        <div
+          className="h-0.5 bg-gradient-to-r from-transparent via-saffron to-transparent"
+          aria-hidden="true"
+        />
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto" aria-busy={waiting}>
-        <div className="mx-auto w-full max-w-3xl px-4 py-6">
+      <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto" aria-busy={waiting}>
+        <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:py-8">
           {chat.ready ? (
             <MessageList
               messages={chat.messages}

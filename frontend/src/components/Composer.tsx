@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { ArrowUpIcon } from "@/components/Icons";
 
 type ComposerProps = {
   value: string;
@@ -32,7 +33,7 @@ export function Composer({ value, waiting, error, onChange, onSubmit }: Composer
 
   return (
     <form
-      className="border-t border-slate-200 bg-white"
+      className="border-t border-slate-200/80 bg-paper/90 backdrop-blur"
       onSubmit={(event) => {
         event.preventDefault();
         if (!waiting) onSubmit();
@@ -42,7 +43,11 @@ export function Composer({ value, waiting, error, onChange, onSubmit }: Composer
         <label htmlFor={fieldId} className="sr-only">
           Your question
         </label>
-        <div className="flex items-end gap-2">
+        <div
+          className={`card-shadow flex items-end gap-2 rounded-3xl border bg-white p-1.5 pl-4 transition-shadow focus-within:border-brand focus-within:ring-2 focus-within:ring-brand ${
+            error ? "border-red-400" : "border-slate-300"
+          } ${waiting ? "bg-slate-50" : ""}`}
+        >
           <textarea
             ref={fieldRef}
             id={fieldId}
@@ -55,7 +60,7 @@ export function Composer({ value, waiting, error, onChange, onSubmit }: Composer
             autoComplete="off"
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${hintId} ${errorId}` : hintId}
-            className="max-h-40 min-h-12 flex-1 resize-none rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base leading-relaxed text-slate-900 placeholder:text-slate-500 disabled:cursor-not-allowed disabled:bg-slate-100"
+            className="max-h-40 min-h-12 flex-1 resize-none bg-transparent py-3 text-base leading-relaxed text-slate-900 outline-none focus-visible:outline-none placeholder:text-slate-500 disabled:cursor-not-allowed disabled:text-slate-500"
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
@@ -67,21 +72,22 @@ export function Composer({ value, waiting, error, onChange, onSubmit }: Composer
           <button
             type="submit"
             disabled={waiting || value.trim().length === 0}
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#1e3a8a] px-5 text-base font-semibold text-white hover:bg-[#172554] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+            className="inline-flex min-h-12 min-w-12 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand px-3 text-base font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-700 sm:px-5"
           >
-            Send
+            <ArrowUpIcon className="size-5" />
+            <span className="max-sm:sr-only">Send</span>
           </button>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <p id={hintId} className="text-sm text-slate-600">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-2">
+          <p id={hintId} className="text-sm text-slate-700 max-sm:sr-only">
             Enter to send. Shift+Enter for a new line.
           </p>
           {length > 1600 ? (
-            <p className="text-sm text-slate-600">{length} / 2000</p>
+            <p className="text-sm text-slate-700">{length} / 2000</p>
           ) : null}
         </div>
         {error ? (
-          <p id={errorId} role="alert" className="mt-2 text-sm font-medium text-red-800">
+          <p id={errorId} role="alert" className="mt-1 px-2 text-sm font-medium text-red-800">
             {error}
           </p>
         ) : null}
