@@ -1,0 +1,23 @@
+# Secrets: never inside the image (given to the container at start instead)
+.env
+.env.*
+**/.env.local
+
+# Installed packages and caches: the image installs its own from uv.lock
+.venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Not needed to run the API
+.git/
+.vscode/
+.DS_Store
+frontend/
+data/
+reports/
+tests/
+docs/
+decisions/
+scripts/

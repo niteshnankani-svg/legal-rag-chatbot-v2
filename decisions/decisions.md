@@ -441,3 +441,58 @@ Fixes (planned, not done): warm-up at API start; a model service that
 batches embed/rerank requests, or a GPU, instead of one locked copy; more API
 copies behind a load balancer; per-user rate limit; release the DB connection
 before the Claude call. Re-test after each fix. Reports: reports/load/.
+D49 — Deployment plan for the beta (20-50 users); CPU-only PyTorch on Linux
+Where: one AWS EC2 machine in Mumbai (ap-south-1), Graviton (ARM, same chip
+family as the M1, so images built on the Mac run there), 8 GB RAM, ~30 GB disk,
+switched off at night by a schedule. Two containers via docker compose:
+the API (main.py + code + the two small models) and Postgres + pgvector
+(the same compose service as on the Mac, data on a disk volume).
+Claude via Amazon Bedrock (same models, billed to AWS). Login: Cognito,
+invite-only. Website: Amplify. HTTPS for the API through CloudFront.
+Models: downloaded once on the server and kept on a disk volume (not baked
+into the image), so code updates ship a small image.
+Rejected for now: RDS (managed Postgres; revisit for production), DynamoDB
+(no SQL or vector search), Kubernetes/ECS (not needed for 20-50 users),
+connecting GitHub to AWS (the repo is public; the server clones it).
+Step 1: on Linux, torch comes from PyTorch's CPU-only index
+(pyproject: [tool.uv.sources] + [[tool.uv.index]], explicit). The default
+Linux torch pulled NVIDIA CUDA packages (73 nvidia entries in uv.lock),
+several GB a GPU-less server never uses. uv sources only apply to direct
+dependencies, so torch was added explicitly (`uv add torch`).
+Result: nvidia entries 73 -> 0, packages 138 -> 120, Mac unchanged
+(torch 2.15.0 on macOS, 2.15.0+cpu on Linux), 111 unit tests pass.
+D50 — Hosting moved to Google Cloud; Claude via Anthropic; login via Supabase + Google
+Replaces the AWS parts of D49 (EC2, Bedrock, Cognito, Amplify). Kept from D49:
+two Docker containers (API + Postgres/pgvector) via docker compose, models
+downloaded once onto a disk volume, CPU-only PyTorch, Postgres in Docker.
+Why the change: AWS account/project setup kept blocking progress; the Docker
+images are cloud-independent, so moving cost nothing.
+Claude: called directly with the Anthropic key (no code change; quality results
+still valid). Key only in the server's .env; monthly spend limit in the Anthropic
+console. Rejected: Bedrock (AWS), Claude on Vertex AI (one Google bill and no key
+on the server, but trial credit doesn't cover it and needs a code change; the
+production upgrade), Gemini (different model: all evals would need re-running).
+Login: Supabase Auth with Google sign-in only. The Google OAuth app stays in
+"Testing", so only listed test users can sign in (invite list, up to 100).
+The API verifies the Supabase token (ES256, public JWKS, audience
+"authenticated", issuer check) in api/auth.py; AUTH_ENABLED off on the Mac.
+Rate limit 10 questions/minute per user (per IP when login is off).
+Rejected: Cognito (AWS), email magic links/passwords (extra steps for users),
+Clerk/Auth.js/Firebase (Supabase already in use, free up to 50k MAU).
+Server (Compute Engine, project legal-rag-login, asia-south1 Mumbai):
+- t2d-standard-2 (2 vCPU, 8 GB). E2 cheapest but slowest for CPU reranking;
+  N2/N4 20-40% dearer; C3/C4 overkill; GPU fastest but several times the cost.
+  8 GB from the measured 3.4 GB API + Postgres + OS; 4 GB too small, 16 GB unneeded.
+- Spot, on termination Stop: ~US$41 -> ~25/month; rare interruption is fine for
+  a beta, data survives. Production: Standard or several instances.
+- Ubuntu 26.04 LTS Minimal (Debian equally fine; Container-Optimized OS more
+  locked-down but harder to debug while learning).
+- 30 GB balanced persistent disk with the default snapshot schedule (10 GB too
+  small; HDD slow for model loading; SSD unnecessary). ~US$28/month total.
+- Firewall: HTTP (certificate) + HTTPS only; load-balancer health checks off;
+  database and port 8000 not exposed. Alternative: Cloudflare Tunnel, no open ports.
+- Server login: browser SSH with Google-managed keys (one admin). Production:
+  OS Login + 2-step. Service account: default, unused by the app; production:
+  a dedicated least-privilege account.
+- Billing: paid account, no credits; budget "legal-rag-monthly" with alerts at
+  50/90/100%.

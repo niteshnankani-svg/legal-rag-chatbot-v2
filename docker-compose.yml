@@ -1,17 +1,39 @@
-# Local Postgres with the pgvector extension, for Legal RAG v2.
-# Start: docker compose up -d     Stop: docker compose down
+# Legal RAG v2: the database and the API, side by side (D49).
+# Start: docker compose up -d --build     Stop: docker compose down
 services:
   db:
     image: pgvector/pgvector:pg17 # official Postgres 17 + pgvector
     container_name: legal-rag-db
     environment:
       POSTGRES_USER: legal
-      POSTGRES_PASSWORD: legal # local only; real secrets go in .env later
+      POSTGRES_PASSWORD: legal # local only; a strong password on AWS
       POSTGRES_DB: legal_rag
     ports:
       - "5432:5432" # your Mac reaches it at localhost:5432
     volumes:
       - pgdata:/var/lib/postgresql/data # data survives restarts
+    healthcheck:
+      # "am I ready to take queries?"
+      test: [ "CMD-SHELL", "pg_isready -U legal -d legal_rag" ]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: . # use the Dockerfile in this folder
+    container_name: legal-rag-api
+    env_file: .env # secrets are given at start, never baked in
+    environment:
+      DATABASE_TARGET: local
+      LOCAL_DATABASE_URL: postgresql://legal:legal@db:5432/legal_rag # "db" = the service above
+    ports:
+      - "8000:8000"
+    volumes:
+      - models:/models # the models cupboard: downloaded once, kept
+    depends_on:
+      db:
+        condition: service_healthy # wait until Postgres is really ready
+    restart: unless-stopped # if it crashes, start it again
 
 volumes:
   pgdata:
+  models:

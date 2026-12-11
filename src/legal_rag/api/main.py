@@ -25,12 +25,14 @@ from legal_rag.models import load_models
 from legal_rag.retrieval.search_law import Retriever, current_run
 from legal_rag.storage.db import database_url
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi import Depends, FastAPI, HTTPException, Request
+from legal_rag.api.auth import current_user
 
 state: dict = {}
 
 # Guardrail 5: at most RATE_LIMIT questions per RATE_WINDOW seconds per client.
 # Kept in memory: right for one server process; a shared store comes with scaling.
-RATE_LIMIT, RATE_WINDOW = 20, 60
+RATE_LIMIT, RATE_WINDOW = 10, 60
 _recent: dict[str, deque] = defaultdict(deque)
 _rate_lock = threading.Lock()
 
@@ -76,7 +78,7 @@ app = FastAPI(title="Legal RAG v2", version="0.1.0", lifespan=lifespan)
 origins = os.environ.get(
     "FRONTEND_ORIGINS", "http://localhost:3000").split(",")
 app.add_middleware(CORSMiddleware, allow_origins=origins,
-                   allow_methods=["GET", "POST"], allow_headers=["Content-Type", "Accept"])
+                   allow_methods=["GET", "POST"], allow_headers=["Content-Type", "Accept", "Authorization"])
 
 
 class AskRequest(BaseModel):
@@ -102,8 +104,10 @@ class AskResponse(BaseModel):
 
 
 @app.post("/ask", response_model=AskResponse)
-def ask_endpoint(request: AskRequest, http: Request) -> AskResponse:
-    if not allow(http.client.host if http.client else "unknown"):
+def ask_endpoint(request: AskRequest, http: Request,
+                 user: str | None = Depends(current_user)) -> AskResponse:
+    client = user or (http.client.host if http.client else "unknown")
+    if not allow(client):
         raise HTTPException(
             status_code=429, detail="Too many questions; please wait a minute.")
     with state["pool"].connection() as conn:
