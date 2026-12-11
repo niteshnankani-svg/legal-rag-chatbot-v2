@@ -208,3 +208,80 @@ export async function getHealth(signal?: AbortSignal): Promise<HealthResponse> {
     models: typeof payload.models === "string" ? payload.models : undefined,
   };
 }
+
+
+
+async function throwIfFailed(response: Response): Promise<void> {
+  if (response.ok) return;
+  if (response.status === 422) {
+    const payload = await readJson(response);
+    const detail = isRecord(payload) ? payload.detail : undefined;
+    throw new ApiError(messageFromDetail(detail), 422);
+  }
+  if (response.status === 401) throw new ApiError("Please sign in again.", 401);
+  if (response.status === 404) throw new ApiError("That conversation could not be found.", 404);
+  if (response.status === 429) {
+    throw new ApiError("Too many questions. Please wait a minute and try again.", 429);
+  }
+  throw new ApiError("Something went wrong while searching the law. Please try again.", response.status);
+}
+
+
+
+export async function askQuestionStream(
+  question: string,
+  onStep: (step: string) => void,
+  conversationId?: string,
+  signal?: AbortSignal,
+): Promise<AskResponse> {
+  const body: AskRequest = { question };
+  if (conversationId) body.conversation_id = conversationId;
+
+  let response: Response;
+  try {
+    response = await fetch(`${apiBase()}/ask/stream`, {
+      method: "POST",
+      headers: { Accept: "text/event-stream", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiError("The server could not be reached. Please try again.", 0);
+  }
+  await throwIfFailed(response);
+  if (!response.body) {
+    throw new ApiError("Something went wrong while searching the law. Please try again.", 500);
+  }
+
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value.replace(/\r\n/g, "\n");
+
+    let end: number;
+    while ((end = buffer.indexOf("\n\n")) !== -1) {
+      const slip = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+
+      let event = "";
+      let data = "";
+      for (const line of slip.split("\n")) {
+        if (line.startsWith("event:")) event = line.slice(6).trim();
+        else if (line.startsWith("data:")) data += line.slice(5).trim();
+      }
+      if (!data) continue; // ": ping" slips have no data: skip them
+
+      const payload: unknown = JSON.parse(data);
+      if (event === "step" && typeof payload === "string") onStep(payload);
+      else if (event === "answer") return parseAskResponse(payload);
+      else if (event === "error") {
+        throw new ApiError(
+          typeof payload === "string" ? payload : "Something went wrong. Please try again.", 500);
+      }
+    }
+  }
+  throw new ApiError("The connection was lost before the answer arrived. Please try again.", 0);
+}

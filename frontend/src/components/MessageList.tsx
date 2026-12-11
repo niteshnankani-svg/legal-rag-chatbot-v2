@@ -8,13 +8,32 @@ export const EXAMPLE_QUESTIONS = [
   "Can an app keep my data after I delete my account?",
 ] as const;
 
+
+// The order the server sends steps in, and the boxes we show.
+// A box is ticked once the step named in "after" has arrived.
+const ORDER = ["rewrite", "embed", "search", "rerank", "sections", "answer"];
+const STEPS = [
+  { after: "rewrite", label: "Understanding your question" },
+  { after: "search", label: "Finding similar passages" },
+  { after: "rerank", label: "Comparing the closest sections (this can take ~30 s)" },
+  { after: "sections", label: "Gathering the full sections" },
+  { after: "answer", label: "Writing the answer and checking citations" },
+];
+
+function boxesTicked(step: string | null): number {
+  const reached = step ? ORDER.indexOf(step) : -1;
+  return STEPS.filter((box) => ORDER.indexOf(box.after) <= reached).length;
+}
+
+
 type MessageListProps = {
   messages: ChatMessage[];
   waiting: boolean;
+  step: string | null;
   onExample: (question: string) => void;
 };
 
-export function MessageList({ messages, waiting, onExample }: MessageListProps) {
+export function MessageList({ messages, waiting, step, onExample }: MessageListProps) {
   if (messages.length === 0 && !waiting) {
     return (
       <section aria-labelledby="empty-heading" className="mx-auto max-w-2xl pt-6 sm:pt-12">
@@ -54,17 +73,24 @@ export function MessageList({ messages, waiting, onExample }: MessageListProps) 
         ))}
       </ol>
       {waiting ? (
-        <p
-          role="status"
-          className="inline-flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-700 shadow-sm"
-        >
-          <span className="inline-flex gap-1" aria-hidden="true">
-            <span className="typing-dot size-1.5 rounded-full bg-[#1e3a8a]" />
-            <span className="typing-dot size-1.5 rounded-full bg-[#1e3a8a] [animation-delay:150ms]" />
-            <span className="typing-dot size-1.5 rounded-full bg-[#1e3a8a] [animation-delay:300ms]" />
-          </span>
-          Searching the law...
-        </p>
+        <div role="status" className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base shadow-sm">
+          <ol className="space-y-2">
+            {STEPS.map((box, i) => {
+              const ticked = boxesTicked(step);
+              const done = i < ticked;
+              const now = i === ticked;
+              return (
+                <li key={box.after}
+                  className={done ? "text-slate-500" : now ? "font-semibold text-slate-900" : "text-slate-400"}>
+                  <span aria-hidden="true" className="mr-2 inline-block w-5">
+                    {done ? "✓" : now ? "⏳" : "·"}
+                  </span>
+                  {box.label}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       ) : null}
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ApiError, askQuestion } from "@/lib/api";
+import { ApiError, askQuestionStream } from "@/lib/api";
 import {
   assistantFromResponse,
   errorMessage,
@@ -23,6 +23,7 @@ export function ChatPage() {
   const [waiting, setWaiting] = useState(false);
   const [composerError, setComposerError] = useState<string | null>(null);
   const [liveMessage, setLiveMessage] = useState("");
+  const [step, setStep] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef(0);
 
@@ -58,6 +59,7 @@ export function ChatPage() {
     setComposerError(null);
     setDraft("");
     setLiveMessage("Searching the law...");
+    setStep(null);
     const userMessage: ChatMessage = { id: crypto.randomUUID(), role: "user", text: question };
     updateChat((current) => ({
       conversationId: current.conversationId,
@@ -67,15 +69,18 @@ export function ChatPage() {
 
     const stillCurrent = () => requestRef.current === requestId;
     const conversationAtSend = chat.conversationId;
+    const onStep = (name: string) => {
+      if (stillCurrent()) setStep(name);
+    };
 
     try {
       let response;
       try {
-        response = await askQuestion(question, conversationAtSend ?? undefined);
+        response = await askQuestionStream(question, onStep, conversationAtSend ?? undefined);
       } catch (error) {
         if (error instanceof ApiError && error.status === 404 && conversationAtSend && stillCurrent()) {
           updateChat((current) => ({ conversationId: null, messages: current.messages }));
-          response = await askQuestion(question);
+          response = await askQuestionStream(question, onStep);
         } else {
           throw error;
         }
@@ -130,6 +135,7 @@ export function ChatPage() {
             <MessageList
               messages={chat.messages}
               waiting={waiting}
+              step={step}
               onExample={(question) => void send(question)}
             />
           ) : (
