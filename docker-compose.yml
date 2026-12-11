@@ -1,4 +1,4 @@
-# Legal RAG v2: the database and the API, side by side (D49).
+# Legal RAG v2: database, API, website and Caddy (the HTTPS receptionist) (D49, D51).
 # Start: docker compose up -d --build     Stop: docker compose down
 services:
   db:
@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: legal # local only; a strong password on AWS
       POSTGRES_DB: legal_rag
     ports:
-      - "5432:5432" # your Mac reaches it at localhost:5432
+      - "127.0.0.1:5432:5432" # only from this machine (your Mac: localhost:5432); closed to the internet
     volumes:
       - pgdata:/var/lib/postgresql/data # data survives restarts
     healthcheck:
@@ -26,7 +26,7 @@ services:
       DATABASE_TARGET: local
       LOCAL_DATABASE_URL: postgresql://legal:legal@db:5432/legal_rag # "db" = the service above
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000" # only from this machine; the internet goes through Caddy
     volumes:
       - models:/models # the models cupboard: downloaded once, kept
     depends_on:
@@ -34,6 +34,28 @@ services:
         condition: service_healthy # wait until Postgres is really ready
     restart: unless-stopped # if it crashes, start it again
 
+  web:
+    build: ./frontend # the website's box (frontend/Dockerfile)
+    container_name: legal-rag-web
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2 # the receptionist: HTTPS lock + sends /api to the API, the rest to the website
+    container_name: legal-rag-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro # instruction sheet, read-only
+      - caddy_data:/data # keeps the HTTPS certificate between restarts
+    depends_on:
+      - api
+      - web
+
 volumes:
   pgdata:
   models:
+  caddy_data:

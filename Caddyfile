@@ -1,0 +1,15 @@
+# The receptionist (D51): one HTTPS address for the website and the API.
+# SITE_ADDRESS comes from .env on the server (e.g. 35-200-178-252.sslip.io); on the Mac it is localhost.
+{$SITE_ADDRESS:localhost} {
+	# /api/... goes to the API box, with "/api" removed (the API still sees /ask/stream)
+	handle_path /api/* {
+		reverse_proxy api:8000 {
+			# pass each streaming step on at once
+			flush_interval -1
+		}
+	}
+	# everything else is the website
+	handle {
+		reverse_proxy web:3000
+	}
+}
