@@ -12,6 +12,8 @@ import {
 import { Composer } from "@/components/Composer";
 import { HealthDot } from "@/components/HealthDot";
 import { MessageList } from "@/components/MessageList";
+import { SignIn } from "@/components/SignIn";
+import { LOGIN_ON, signOut, useSession } from "@/lib/auth";
 
 function questionLength(value: string): number {
   return [...value].length;
@@ -19,6 +21,7 @@ function questionLength(value: string): number {
 
 export function ChatPage() {
   const chat = useChatStore();
+  const auth = useSession();
   const [draft, setDraft] = useState("");
   const [waiting, setWaiting] = useState(false);
   const [composerError, setComposerError] = useState<string | null>(null);
@@ -108,6 +111,11 @@ export function ChatPage() {
     }
   }
 
+  if (LOGIN_ON && !auth.ready) {
+    return <p className="p-6 text-slate-600">Loading...</p>;
+  }
+  if (LOGIN_ON && !auth.session) return <SignIn />;
+
   return (
     <div className="flex h-dvh flex-col bg-[#f4f7fb] text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
@@ -124,6 +132,18 @@ export function ChatPage() {
             >
               New conversation
             </button>
+            {LOGIN_ON ? (
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                onClick={() => {
+                  startNewConversation();
+                  void signOut();
+                }}
+              >
+                Sign out
+              </button>
+            ) : null}
           </div>
         </div>
         <div className="h-1 bg-[#1e3a8a]" aria-hidden="true" />

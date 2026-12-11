@@ -39,6 +39,8 @@ export class ApiError extends Error {
   }
 }
 
+import { accessToken } from "@/lib/auth";
+
 const DEFAULT_NOTE = "Legal information, not legal advice.";
 
 function apiBase(): string {
@@ -239,9 +241,14 @@ export async function askQuestionStream(
 
   let response: Response;
   try {
+    const token = await accessToken();
     response = await fetch(`${apiBase()}/ask/stream`, {
       method: "POST",
-      headers: { Accept: "text/event-stream", "Content-Type": "application/json" },
+      headers: {
+        Accept: "text/event-stream",
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify(body),
       signal,
     });

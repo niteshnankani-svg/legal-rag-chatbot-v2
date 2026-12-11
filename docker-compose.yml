@@ -35,7 +35,11 @@ services:
     restart: unless-stopped # if it crashes, start it again
 
   web:
-    build: ./frontend # the website's box (frontend/Dockerfile)
+    build:
+      context: ./frontend # the website's box (frontend/Dockerfile)
+      args: # baked into the website at build time; both are public (D52)
+        NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
     container_name: legal-rag-web
     restart: unless-stopped
 
