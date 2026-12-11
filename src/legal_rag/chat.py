@@ -9,6 +9,7 @@ Flow for a question in a conversation:
   6. one row in query_logs, with phone and Aadhaar numbers masked (D42)
 Used by the API (main.py) and by the end-to-end eval, so both run the same code.
 """
+from collections.abc import Callable
 import json
 import re
 import time
@@ -62,7 +63,8 @@ def recent_messages(conn: psycopg.Connection, conv_id: uuid.UUID, n: int = HISTO
 
 
 def ask(conn: psycopg.Connection, retriever: Retriever, question: str,
-        conversation_id: uuid.UUID | None = None, llm: Any = None) -> ChatResult:
+        conversation_id: uuid.UUID | None = None, llm: Any = None,
+        progress: Callable[[str], None] | None = None) -> ChatResult:
     started = time.perf_counter()
     if conversation_id is None:
         conversation_id = start_conversation(conn)
@@ -79,7 +81,7 @@ def ask(conn: psycopg.Connection, retriever: Retriever, question: str,
         result = Answer(text=cached[0], cited=cached[1], invalid_citations=[], model="cache")
         search, cache = None, "answer"
     else:
-        search = retriever.search_law(question, history)
+        search = retriever.search_law(question, history, progress)
         cache = search.cache
         if search.intent != "legal":                                   # guardrail 1
             result = fixed_reply(search.intent)
@@ -88,6 +90,8 @@ def ask(conn: psycopg.Connection, retriever: Retriever, question: str,
             result = Answer(text=NOTHING_FOUND, cited=[], invalid_citations=[], model="none")
         else:
             result = answer(question, search.all_sections, history, llm)
+            if progress:
+                progress("answer")
         if first and result.cited and not result.invalid_citations:
             conn.execute(
                 "INSERT INTO answer_cache (question_key, run_id, answer, cited_ids) "

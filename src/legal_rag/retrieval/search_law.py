@@ -16,6 +16,7 @@ Steps (D40, D44, D46):
 The models and the database connection are passed in, so tests use fakes and
 the app loads the models only once.
 """
+from collections.abc import Callable
 import json
 import re
 import time
@@ -116,7 +117,8 @@ class Retriever:
         self.llm = llm                   # anthropic.Anthropic(); None = make one
         self.rewrite_timeout = rewrite_timeout
 
-    def search_law(self, question: str, history: list[dict] | None = None) -> SearchResult:
+    def search_law(self, question: str, history: list[dict] | None = None,
+                   progress: Callable[[str], None] | None = None) -> SearchResult:
         history = history or []
         first = not history                     # follow-ups depend on the conversation
         key = question_key(question)
@@ -128,6 +130,8 @@ class Retriever:
             now = time.perf_counter()
             times[name] = round((now - clock) * 1000)
             clock = now
+            if progress:                  # ring the bell: this step just finished
+                progress(name)
 
         run_id = current_run(self.conn)
         plan, fallback = self._plan(question, history, key, first)
