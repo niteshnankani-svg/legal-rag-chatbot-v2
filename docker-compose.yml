@@ -12,6 +12,7 @@ services:
       - "127.0.0.1:5432:5432" # only from this machine (your Mac: localhost:5432); closed to the internet
     volumes:
       - pgdata:/var/lib/postgresql/data # data survives restarts
+    restart: unless-stopped # comes back by itself after a crash or a server restart
     healthcheck:
       # "am I ready to take queries?"
       test: [ "CMD-SHELL", "pg_isready -U legal -d legal_rag" ]
