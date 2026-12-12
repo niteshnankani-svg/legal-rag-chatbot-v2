@@ -17,7 +17,7 @@ const devanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: "Legal RAG — Indian Criminal Law & Data Protection",
+  title: "Nyay.ly — Ask India's new laws, get the exact section",
   description:
     "Ask questions about the Bharatiya Nyaya Sanhita, Bharatiya Nagarik Suraksha Sanhita, Bharatiya Sakshya Adhiniyam, and the Digital Personal Data Protection Act 2023. Legal information, not legal advice.",
 };

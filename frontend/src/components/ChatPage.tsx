@@ -143,7 +143,7 @@ export function ChatPage() {
           </span>
           <h1 className="min-w-0 flex-1 leading-tight">
             <span className="block font-serif text-xl font-semibold tracking-tight">
-              Legal RAG
+              Nyay.ly
             </span>
             <span className="block text-xs text-slate-300 max-sm:sr-only">
               <span className="sr-only">— </span>Indian Criminal Law &amp; Data Protection

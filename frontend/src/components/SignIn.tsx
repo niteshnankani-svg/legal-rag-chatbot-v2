@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { GoogleIcon, ScaleIcon, ShieldIcon } from "@/components/Icons";
 import { signInWithGoogle } from "@/lib/auth";
@@ -39,14 +40,14 @@ export function SignIn() {
               <ScaleIcon className="size-6" />
             </span>
             <p className="text-xs font-semibold tracking-[0.16em] text-saffron-light uppercase">
-              Private beta
+              Beta
             </p>
           </div>
           <h1
             className="animate-rise mt-8 font-serif text-5xl leading-[1.05] font-semibold tracking-tight sm:text-6xl"
             style={{ animationDelay: "60ms" }}
           >
-            Legal RAG
+            Nyay.ly
             <span className="sr-only"> — </span>
             <span className="mt-3 block font-sans text-lg font-medium tracking-normal text-slate-200 sm:text-xl">
               Indian Criminal Law &amp; Data Protection
@@ -71,13 +72,13 @@ export function SignIn() {
           style={{ animationDelay: "160ms" }}
         >
           <p className="inline-flex items-center gap-2 rounded-full bg-saffron-soft px-3 py-1 text-xs font-semibold tracking-wide text-saffron-ink uppercase">
-            Invitation only
+            Free beta
           </p>
           <h2 className="mt-4 font-serif text-3xl font-semibold tracking-tight text-navy">
             Welcome
           </h2>
           <p className="mt-3 text-base leading-relaxed text-slate-700">
-            This is a private beta. Sign in with the Google account you were invited with.
+            Sign in with your Google account to start asking. It's free during the beta.
           </p>
           <button
             type="button"
@@ -94,6 +95,13 @@ export function SignIn() {
           <p className="mt-6 flex items-start gap-2 text-sm leading-relaxed text-slate-700">
             <ShieldIcon className="mt-0.5 size-4 shrink-0 text-brand" />
             <span>Legal information, not legal advice.</span>
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-slate-600">
+            By signing in you agree to how we handle your data, explained in our{" "}
+            <Link href="/privacy" className="font-semibold text-brand underline underline-offset-2">
+              privacy notice
+            </Link>
+            .
           </p>
         </div>
       </section>
