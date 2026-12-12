@@ -34,7 +34,8 @@ state: dict = {}
 
 # Guardrail 5: at most RATE_LIMIT questions per RATE_WINDOW seconds per client.
 # Kept in memory: right for one server process; a shared store comes with scaling.
-RATE_LIMIT, RATE_WINDOW = 10, 60
+RATE_LIMIT = int(os.environ.get("RATE_LIMIT", "10"))   # .env can raise it for a load test
+RATE_WINDOW = 60
 _recent: dict[str, deque] = defaultdict(deque)
 _rate_lock = threading.Lock()
 

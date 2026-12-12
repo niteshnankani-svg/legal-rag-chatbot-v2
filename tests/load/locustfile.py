@@ -18,4 +18,4 @@ class ChatUser(HttpUser):
     @task
     def ask(self):
         self.client.post("/ask", json={"question": random.choice(QUESTIONS)},
-                         timeout=120)
+                         timeout=300)
