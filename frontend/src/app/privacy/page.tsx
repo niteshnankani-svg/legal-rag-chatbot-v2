@@ -10,7 +10,7 @@ const SECTIONS: { heading: string; body: string[] }[] = [
   {
     heading: "What we collect",
     body: [
-      "Your name and email address from Google, when you sign in.",
+      "Your IP address, used only to limit how many questions one connection can ask per minute. It is kept in memory, not stored.",
       "The questions you ask and the answers you get, with timing details (how long each step took).",
       "Phone numbers and Aadhaar-like numbers are masked in our analytics logs. Please still avoid typing them.",
     ],
@@ -27,14 +27,13 @@ const SECTIONS: { heading: string; body: string[] }[] = [
     heading: "Who handles it",
     body: [
       "Our server and database run on Google Cloud in Mumbai, India.",
-      "Sign-in is handled by Supabase with Google sign-in.",
       "To write an answer, your question and the relevant law sections are sent to Anthropic's Claude AI.",
     ],
   },
   {
     heading: "How long we keep it",
     body: [
-      "For the length of the beta. When the beta ends, your questions and account details are deleted within 30 days.",
+      "For the length of the beta. When the beta ends, your questions are deleted within 30 days.",
     ],
   },
   {
@@ -71,7 +70,7 @@ export default function PrivacyPage() {
         </section>
       ))}
       <p className="mt-10 text-sm text-slate-600">
-        Legal information, not legal advice. Last updated: 12 December 2026.
+        Legal information, not legal advice. Last updated: 14 December 2026.
       </p>
     </main>
   );

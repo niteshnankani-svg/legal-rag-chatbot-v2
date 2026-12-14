@@ -29,4 +29,5 @@ USER app
 # 4) Start the API
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
-CMD ["uvicorn", "legal_rag.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Behind Caddy: read the real visitor IP from its X-Forwarded-For note (port 8000 is closed to the internet)
+CMD ["uvicorn", "legal_rag.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
